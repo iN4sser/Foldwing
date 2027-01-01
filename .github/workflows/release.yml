@@ -44,6 +44,10 @@ jobs:
             stop "Version $version is out already. Change the version in Cargo.toml"
           fi
           printf 'publish=true\ntag=%s\ntitle=%s\n' "v$version" "Foldwing v$version" >> "$GITHUB_OUTPUT"
+      - name: Ask Google whether the secret is right
+        env:
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: .github/google-secret.sh
       - name: One hidden release for all three systems
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,7 +79,7 @@ jobs:
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          # Only this step sees it. Without it the app is built without Google sign-in. See docs/sign-in.md
+          # Without it the app is built without Google sign-in. See docs/sign-in.md
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         with:
           projectPath: app

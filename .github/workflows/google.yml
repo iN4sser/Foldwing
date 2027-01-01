@@ -1,0 +1,14 @@
+name: Check Google's secret
+# After changing GOOGLE_CLIENT_SECRET in the repository's settings: Actions, Check Google's secret, Run workflow.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        # The answer is in the log and on the page of the run.
+        run: .github/google-secret.sh || true
