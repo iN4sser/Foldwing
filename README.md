@@ -1,0 +1,77 @@
+<p align="center"><img src="app/icons/icon.svg" width="112" alt=""></p>
+<h1 align="center">Foldwing</h1>
+<p align="center">A calm mail app for Windows, Mac and Linux.<br><a href="README.ar.md">العربية</a></p>
+
+![The inbox of Foldwing](docs/inbox.png)
+
+Foldwing brings all your addresses together in one window. Your emails go straight from your provider to your computer. There are no ads, no account with us and no server of ours.
+
+## Download
+
+Get the newest version from [Releases](https://github.com/iN4sser/Foldwing/releases/latest).
+
+| System | File | First start |
+| --- | --- | --- |
+| Windows 10 and 11 | `…-setup.exe` | If Windows warns about an unknown app, choose "More info", then "Run anyway" |
+| macOS 12 or newer | `….dmg` | If macOS refuses, open System Settings, Privacy & Security, and choose "Open Anyway" |
+| Linux | `….AppImage` or `….deb` | Make the AppImage executable. The `.deb` needs Ubuntu 24.04 or newer |
+
+The warnings appear because the files are not signed with a paid certificate.
+
+## What it does
+
+- **All your mail:** Gmail, Outlook, Microsoft 365, iCloud, Yahoo and any server with IMAP. Together, or apart in work and personal profiles with their own notification hours.
+- **People first:** the inbox puts real people in front. Newsletters, receipts and notices have their own tabs.
+- **Nothing forgotten:** snooze an email, or be reminded when nobody has answered yours.
+- **Calm writing:** take a sent email back, send it later, keep templates and a signature for each address.
+- **Files in one place:** every attachment you ever got, with search.
+- **Privacy:** trackers are removed, pictures wait for your yes, and links that pretend to lead elsewhere are pointed out.
+- **Microsoft 365:** shared mailboxes, the company address book and automatic replies.
+- **Seven languages:** English, Arabic (right to left), Spanish, Portuguese, French, German and Italian.
+
+![Foldwing in Arabic and dark](docs/arabic.png)
+
+## Good to know
+
+- Gmail, iCloud and Yahoo ask for an app password. Foldwing opens the right page for you.
+- Outlook and Microsoft 365 need a [sign-in registration](docs/sign-in.md).
+- Emails to be sent later, and reminders, need Foldwing to be open. It can stay beside the clock while its window is closed.
+- Snoozed emails and drafts stay on this computer. Read, pinned, moved and deleted emails follow you everywhere.
+- Older company Exchange servers work only if they offer IMAP.
+
+## Where your passwords are
+
+Only in the safe storage of your own system: Windows Credential Manager, the macOS Keychain, or the Secret Service on Linux. They are never written to Foldwing's files or logs. Google's and Microsoft's passwords never reach Foldwing at all, because you sign in on their own pages.
+
+Your emails are kept on your computer in a normal database. If others can use your computer, turn on its disk encryption.
+
+## Updates
+
+Foldwing looks for a new [release](https://github.com/iN4sser/Foldwing/releases) a few times a day, downloads it and checks it against the SHA-256 that GitHub publishes for the file. It starts with the next start, or at once with a button. The `.deb` shows you the download page instead. You can turn this off in Settings, About.
+
+This project has no signing key, so there is none that could be lost or stolen. It means that updates are as safe as this repository's GitHub account.
+
+## Build it yourself
+
+You need [Rust](https://rustup.rs), and on Linux the packages in [`.github/linux-packages.sh`](.github/linux-packages.sh).
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install trunk tauri-cli --locked
+cd app && cargo tauri build
+```
+
+| Folder | What is inside |
+| --- | --- |
+| `crates/engine` | Accounts, sync, storage, search and sending |
+| `crates/shared` | What the engine and the interface tell each other, and every text in seven languages |
+| `ui` | The interface (Leptos, WebAssembly) |
+| `app` | The window, notifications, files and updates (Tauri) |
+
+`cargo test` tries the engine against a real mail server if Dovecot is installed. `cargo run -p foldwing-engine --example preview` shows the interface in a browser with made-up emails.
+
+Never commit a password, a client secret or a signing key. Foldwing needs none of them.
+
+## License
+
+[MIT](LICENSE). See also [third-party work](THIRD_PARTY.md).

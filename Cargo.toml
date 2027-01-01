@@ -1,13 +1,13 @@
 [workspace]
 resolver = "2"
-members = ["crates/shared", "crates/engine"]
+members = ["crates/shared", "crates/engine", "app", "ui"]
+default-members = ["crates/shared", "crates/engine", "app"]
 
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-repository = "https://github.com/iN4sser/Foldwing"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }

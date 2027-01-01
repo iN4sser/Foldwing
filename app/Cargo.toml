@@ -1,0 +1,31 @@
+[package]
+name = "foldwing"
+description = "A calm mail app for your own computer"
+authors = ["Nasser Alrayes"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+foldwing-shared.workspace = true
+foldwing-engine.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sys-locale = "0.3"
+sha2 = "0.10"
+url = "2"
+percent-encoding = "2"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider", "http2", "system-proxy"] }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+
+[target.'cfg(windows)'.dependencies]
+tauri-winrt-notification = "0.7"
+
+[target.'cfg(not(windows))'.dependencies]
+notify-rust = "4"

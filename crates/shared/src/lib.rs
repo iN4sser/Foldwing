@@ -61,7 +61,7 @@ impl Default for Settings {
 }
 
 /// Keeps work and personal mail apart.
-#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Profile {
     pub id: i64,
@@ -75,7 +75,7 @@ pub struct Profile {
     pub days: [bool; 7],
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub enum Security {
     #[default]
     Tls,
@@ -83,13 +83,13 @@ pub enum Security {
     /// Only allowed for a server on this computer.
     Plain,
 }
-#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub struct Server {
     pub host: String,
     pub port: u16,
     pub security: Security,
 }
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub enum Kind {
     /// IMAP and SMTP with a password.
     #[default]
@@ -99,7 +99,7 @@ pub enum Kind {
     /// Microsoft Graph, signed in on Microsoft's page.
     Microsoft,
 }
-#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Account {
     pub id: i64,
@@ -163,7 +163,7 @@ pub struct Folder {
     pub role: Role,
     pub unread: u32,
 }
-#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub struct Label {
     pub id: i64,
     pub name: String,
@@ -209,7 +209,7 @@ pub struct Query {
     pub skip: usize,
 }
 /// One conversation in a list.
-#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub struct Row {
     pub id: i64,
     pub account: i64,
@@ -464,7 +464,6 @@ pub enum Ask {
     Retry(i64),                                              // ()
     People(String),                                          // Vec<Person>
     Attachments { text: String, sort: Sort, skip: usize },   // Vec<Attachment>
-    SaveFile { file: i64, to: String },                      // ()
     Unsubscribe(i64),                                        // String, a page to open, or empty
     Away(i64),                                               // Away
     SetAway { account: i64, away: Away },                    // ()

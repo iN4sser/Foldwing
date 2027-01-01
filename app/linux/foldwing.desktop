@@ -1,0 +1,10 @@
+[Desktop Entry]
+Categories=Network;Email;
+Comment={{comment}}
+Exec={{exec}} %u
+Icon={{icon}}
+MimeType=x-scheme-handler/mailto;
+Name={{name}}
+StartupWMClass={{exec}}
+Terminal=false
+Type=Application

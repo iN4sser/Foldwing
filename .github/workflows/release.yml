@@ -1,0 +1,122 @@
+name: Release
+# To publish: Actions, Release, Run workflow, and tick the box. Pushing a tag such as v0.2.0 does the same.
+# Without the tick you get installers in a hidden draft named Trial.
+# No signing key is used. Installed copies check a new file against the SHA-256 that GitHub publishes for it.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish this version for everyone"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency: release-${{ github.ref }}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      tag: ${{ steps.plan.outputs.tag }}
+      title: ${{ steps.plan.outputs.title }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the version and the notes
+        id: plan
+        env:
+          PUBLISH: ${{ github.ref_type == 'tag' || inputs.publish }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          if [ "$PUBLISH" != true ]; then
+            printf 'publish=false\ntag=trial\ntitle=Trial\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          case "$GITHUB_REF" in
+            refs/heads/main | "refs/tags/v$version") ;;
+            *) stop "Publish from main, or with a tag that matches the version in Cargo.toml" ;;
+          esac
+          grep -qx "## $version" CHANGELOG.md || stop "Add a section named ## $version to CHANGELOG.md"
+          if [ "$(gh release view "v$version" --json isDraft -q .isDraft)" = false ]; then
+            stop "Version $version is out already. Change the version in Cargo.toml"
+          fi
+          printf 'publish=true\ntag=%s\ntitle=%s\n' "v$version" "Foldwing v$version" >> "$GITHUB_OUTPUT"
+      - name: One hidden release for all three systems
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          TITLE: ${{ steps.plan.outputs.title }}
+        run: gh release view "$TAG" || gh release create "$TAG" --draft --title "$TITLE" --notes "" --target "$GITHUB_SHA"
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, args: "--bundles appimage,deb" }
+          - { os: windows-latest, args: "--bundles nsis" }
+          # GitHub often has no free Mac with Apple silicon. This one builds for both kinds.
+          - { os: macos-15-intel, args: "--bundles app,dmg --target universal-apple-darwin" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - if: runner.os == 'Linux'
+        run: .github/linux-packages.sh xvfb imagemagick xdotool
+      - run: rustup update stable --no-self-update && rustup default stable && rustup target add wasm32-unknown-unknown
+      - if: runner.os == 'macOS'
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: trunk,tauri-cli
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          projectPath: app
+          tauriScript: cargo tauri
+          args: ${{ matrix.args }}
+          includeUpdaterJson: false
+          tagName: ${{ needs.prepare.outputs.tag }}
+          releaseName: ${{ needs.prepare.outputs.title }}
+          releaseBody: "See CHANGELOG.md for what is new."
+          # Hidden until all three systems are ready.
+          releaseDraft: true
+      # What an installed copy on a Mac downloads to replace itself.
+      - if: runner.os == 'macOS'
+        name: Pack the app for updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          COPYFILE_DISABLE=1 tar -czf Foldwing_universal.app.tar.gz -C target/universal-apple-darwin/release/bundle/macos Foldwing.app
+          gh release upload "$TAG" Foldwing_universal.app.tar.gz --clobber
+      - name: Open the app and take a picture
+        shell: bash
+        run: .github/open-app.sh
+      - if: needs.prepare.outputs.publish != 'true'
+        name: Keep the picture with the trial
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mv picture.png "picture-$RUNNER_OS.png" && gh release upload trial "picture-$RUNNER_OS.png" --clobber
+  publish:
+    if: needs.prepare.outputs.publish == 'true'
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Publish the release with its notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          awk -v v="## ${TAG#v}" '$0 ~ "^## " { on = index($0, v) == 1; next } on' CHANGELOG.md > notes.md
+          test -s notes.md
+          # Installed copies look for these three names.
+          names=$(gh release view "$TAG" --json assets -q '.assets[].name')
+          for end in -setup.exe .app.tar.gz .AppImage; do grep -q -- "$end\$" <<< "$names"; done
+          gh release edit "$TAG" --draft=false --latest --notes-file notes.md

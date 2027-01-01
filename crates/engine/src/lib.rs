@@ -490,6 +490,10 @@ impl Engine {
                 // An SVG could carry a program.
                 if mime.starts_with("image/") && !mime.contains("svg") { Ok((mime, data)) } else { Err("no-file".into()) }
             }
+            ["file", id] => {
+                let (_, mime, data) = self.db().file(id.parse().map_err(|_| "no-file")?)?;
+                if mime.starts_with("image/") && !mime.contains("svg") { Ok((mime, data)) } else { Err("no-file".into()) }
+            }
             ["web", url] => net::picture(&plain(url)?).await,
             _ => Err("no-file".into()),
         }
@@ -663,11 +667,6 @@ impl Engine {
                 say(found)
             }
             Ask::Attachments { text, sort, skip } => say(self.db().attachments(&text, sort, skip)?),
-            Ask::SaveFile { file, to } => {
-                let (_, data) = self.file(file)?;
-                std::fs::write(to, data).map_err(|_| "no-write")?;
-                say(())
-            }
             Ask::Unsubscribe(id) => say(self.unsubscribe(id).await?),
             Ask::Away(id) => {
                 let a = self.db().account(id)?;

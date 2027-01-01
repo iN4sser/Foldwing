@@ -131,7 +131,7 @@ async fn two_computers_one_mailbox() {
     let pic = l.html.split("pic:").nth(1).unwrap().split('"').next().unwrap();
     assert_eq!(b.e.picture(pic).await.unwrap().0, "image/png");
     let out = dir.path().join("saved.pdf");
-    b.ask::<()>(Ask::SaveFile { file: l.files[0].id, to: out.display().to_string() }).await.unwrap();
+    std::fs::write(&out, b.e.file(l.files[0].id).unwrap().1).unwrap();
     assert_eq!(std::fs::read(out).unwrap(), b"%PDF-1");
     b.ask::<i64>(Ask::Send { draft: Draft { account: bob, to: vec![l.from.clone()], subject: "Re: خطة Plan".into(), html: "ok".into(), answers: Some(l.id), ..Default::default() }, at: now() }).await.unwrap();
     until!(d.list(Place::Inbox, "plan").await.first().is_some_and(|r| r.count == 2));
