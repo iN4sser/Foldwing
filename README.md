@@ -25,7 +25,7 @@ The warnings appear because the files are not signed with a paid certificate.
 - **Nothing forgotten:** snooze an email, or be reminded when nobody has answered yours.
 - **Calm writing:** take a sent email back, send it later, keep templates and a signature for each address.
 - **Files in one place:** every attachment you ever got, with search.
-- **Translate:** read an email in any of the seven languages. It is translated on your computer and sent nowhere; each language is downloaded once. Comes with version 0.1.1.
+- **Translate:** read an email in any of the seven languages. It is translated on your computer and sent nowhere; each language is downloaded once.
 - **Privacy:** trackers are removed, pictures wait for your yes, and links that pretend to lead elsewhere are pointed out.
 - **Microsoft 365:** shared mailboxes, the company address book and automatic replies.
 - **Seven languages:** English, Arabic (right to left), Spanish, Portuguese, French, German and Italian.
@@ -47,7 +47,7 @@ It is free, and coming soon to the Chrome Web Store and Firefox Add-ons. Its cod
 
 ## Good to know
 
-- Gmail, iCloud and Yahoo ask for an app password. Foldwing opens the right page for you.
+- iCloud and Yahoo ask for an app password, and Foldwing opens the right page for you. Gmail signs you in on Google's own page. Until Google has checked Foldwing, a warning appears there and only 100 people can sign in; an app password works for Gmail too.
 - With Microsoft 365, your company's administrator may have to [allow Foldwing](docs/sign-in.md) first.
 - Emails to be sent later, and reminders, need Foldwing to be open. It can stay beside the clock while its window is closed.
 - Snoozed emails and drafts stay on this computer. Read, pinned, moved and deleted emails follow you everywhere.
