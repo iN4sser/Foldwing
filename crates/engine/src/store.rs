@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS labeled(message INT, label INT, PRIMARY KEY(message, 
 CREATE INDEX IF NOT EXISTS labeled_label ON labeled(label);
 CREATE TABLE IF NOT EXISTS people(addr TEXT PRIMARY KEY, name TEXT, written INT DEFAULT 0, seen INT DEFAULT 0, last INT, grp INT);
 CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, json TEXT, at INT, state INT DEFAULT 0, error TEXT DEFAULT '', raw BLOB, msgid TEXT);
-CREATE TABLE IF NOT EXISTS follow(thread INTEGER PRIMARY KEY, since INT, due INT, told INT DEFAULT 0);
+CREATE TABLE IF NOT EXISTS follow(thread INTEGER PRIMARY KEY, since INT, last INT, due INT, told INT DEFAULT 0);
 CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(sender, recipients, subject, body, files, content='', contentless_delete=1, prefix='2 3', tokenize='unicode61 remove_diacritics 2');
 CREATE TRIGGER IF NOT EXISTS gone AFTER DELETE ON messages BEGIN
   DELETE FROM words WHERE rowid = old.id;
@@ -454,7 +454,7 @@ impl Store {
             }
             Act::Follow(days) => {
                 let since = self.number("SELECT MAX(date) FROM messages WHERE thread = ?1 AND mine = 1", [t])?.max(1);
-                self.run("INSERT OR REPLACE INTO follow(thread, since, due) VALUES (?1, ?2, ?3)", [t, since, now + *days as i64 * DAY])?;
+                self.run("INSERT OR REPLACE INTO follow(thread, since, last, due) VALUES (?1, ?2, (SELECT MAX(id) FROM messages), ?3)", [t, since, now + *days as i64 * DAY])?;
             }
         }
         Ok(())

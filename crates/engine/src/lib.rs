@@ -243,9 +243,9 @@ impl Engine {
         self.emit(Event::Changed);
         Ok(())
     }
-    /// Ends reminders whose answer has come.
+    /// Ends reminders whose answer has come. Another computer's clock can be a little behind this one.
     fn answered(&self) -> Res<bool> {
-        Ok(self.db().run("DELETE FROM follow WHERE EXISTS (SELECT 1 FROM messages m WHERE m.thread = follow.thread AND m.mine = 0 AND m.date > follow.since AND m.grp = 0)", [])? > 0)
+        Ok(self.db().run("DELETE FROM follow WHERE EXISTS (SELECT 1 FROM messages m WHERE m.thread = follow.thread AND m.mine = 0 AND (m.date > follow.since OR m.id > follow.last AND m.date > follow.since - 3600) AND m.grp = 0)", [])? > 0)
     }
     /// New emails in the inbox: rules first, then the notification.
     fn arrived(&self, a: &Account, ids: &[i64]) -> Res<()> {
