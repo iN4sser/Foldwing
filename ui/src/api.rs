@@ -104,6 +104,9 @@ pub struct Ctx {
     pub progress: RwSignal<Option<f32>>,
     /// Counts up when emails have changed.
     pub changed: RwSignal<u32>,
+    /// The system itself is dark.
+    pub night: RwSignal<bool>,
+    pub printing: RwSignal<bool>,
 }
 pub fn ctx() -> Ctx {
     expect_context()
@@ -117,6 +120,10 @@ impl Ctx {
     }
     pub fn settings(self) -> Settings {
         self.start.with(|s| s.settings.clone())
+    }
+    /// Emails are shown in dark colors now.
+    pub fn dark_mail(self) -> bool {
+        !self.printing.get() && self.start.with(|s| s.settings.dark_mail && (s.settings.theme == "dark" || s.settings.theme == "auto" && self.night.get()))
     }
     pub fn settings_now(self) -> Settings {
         self.start.with_untracked(|s| s.settings.clone())

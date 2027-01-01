@@ -1,6 +1,6 @@
 //! An open conversation.
 use crate::{api::*, list::Labels, parts::*};
-use foldwing_shared::{text::*, *};
+use foldwing_shared::{text::*, tint::{Ground, Rgb}, *};
 use leptos::prelude::*;
 use wasm_bindgen::{JsCast, prelude::*};
 
@@ -58,7 +58,7 @@ pub fn Actions() -> impl IntoView {
         <Menu icon="more" label=MORE>
             <button class="choice" on:click=move |_| { let u = row().unread; act(Act::Read(u)); if !u { c.close() } }><Icon name="unread"/>{move || c.t(if row().unread { MARK_READ } else { MARK_UNREAD })}</button>
             <button class="choice" on:click=move |_| act(Act::Junk)><Icon name="junk"/>{move || c.t(IS_JUNK)}</button>
-            <button class="choice" on:click=move |_| { let _ = window().print(); }><Icon name="print"/>{move || c.t(PRINT)}</button>
+            <button class="choice" on:click=move |_| spawn(async move { c.printing.set(true); wait(60).await; let _ = window().print(); c.printing.set(false) })><Icon name="print"/>{move || c.t(PRINT)}</button>
             <p class="cap">{move || c.t(REMIND)}</p>
             <div class="chips">
                 {[0u32, 2, 4, 7].map(|d| view! { <button class="pill" on:click=move |_| act(Act::Follow(d))>{move || if d == 0 { c.t(REMIND_OFF).to_string() } else { c.fill(DAYS, &d.to_string()) }}</button> }).collect_view()}
@@ -194,6 +194,7 @@ fn One(l: Letter, open: bool) -> impl IntoView {
     let c = ctx();
     let open = RwSignal::new(open);
     let doubt: RwSignal<Option<Doubt>> = RwSignal::new(None);
+    let original = RwSignal::new(false);
     let l = StoredValue::new(l);
     let who = |v: &[Person]| v.iter().map(|p| p.show().to_string()).collect::<Vec<_>>().join(", ");
     let (from, to, cc, id, trackers, hidden) = l.with_value(|l| (l.from.clone(), who(&l.to), who(&l.cc), l.id, l.trackers, l.hidden));
@@ -217,9 +218,10 @@ fn One(l: Letter, open: bool) -> impl IntoView {
                 <Show when=move || { hidden > 0 }>
                     <p class="note"><Icon name="picture"/><span>{move || c.t(PICTURES_HIDDEN)}</span><button on:click=move |_| { c.images.set(true); spawn(c.reread(false)) }>{move || c.t(SHOW_PICTURES)}</button></p>
                 </Show>
-                {if l.with_value(|l| l.ready) { view! { <Paper l doubt/> }.into_any() } else { view! { <p class="wait" dir="auto"><i class="spin"></i>{move || c.t(GETTING_TEXT)}</p> }.into_any() }}
+                {if l.with_value(|l| l.ready) { view! { <Paper l doubt original/> }.into_any() } else { view! { <p class="wait" dir="auto"><i class="spin"></i>{move || c.t(GETTING_TEXT)}</p> }.into_any() }}
                 <div class="files">{l.with_value(|l| l.files.clone()).into_iter().map(|f| view! { <File f/> }).collect_view()}</div>
                 <div class="foot">
+                    <Show when=move || l.with_value(|l| l.paper && l.ready) && c.dark_mail()><button class="quiet" on:click=move |_| original.update(|o| *o = !*o)>{move || c.t(if original.get() { DARK_COLORS } else { ORIGINAL_COLORS })}</button></Show>
                     <Show when=move || { trackers > 0 }><span class="tag"><Icon name="shield"/>{move || c.fill(TRACKERS, &trackers.to_string())}</span></Show>
                     <Show when=move || l.with_value(|l| l.unsubscribe)>
                         <button class="quiet" on:click=move |_| spawn(async move {
@@ -248,7 +250,7 @@ fn One(l: Letter, open: bool) -> impl IntoView {
 const PAPER: &str = ":host{display:block;contain:content;overflow:auto hidden}.letter{font:400 15px/1.6 Readex,system-ui,sans-serif;overflow-wrap:anywhere;color:inherit;min-width:0}.letter img{max-width:100%;height:auto}.letter a{color:var(--link)}.letter table{max-width:100%}.letter pre{white-space:pre-wrap}.letter p:first-child{margin-top:0}.folded>.gmail_quote,.folded blockquote,.folded .moz-cite-prefix,.folded .yahoo_quoted{display:none!important}.letter blockquote{margin:8px 0;padding-inline-start:12px;border-inline-start:2px solid color-mix(in srgb,currentColor 25%,transparent)}";
 /// The email itself, in a room of its own: its styles cannot get out, and scripts were removed before.
 #[component]
-fn Paper(l: StoredValue<Letter>, doubt: RwSignal<Option<Doubt>>) -> impl IntoView {
+fn Paper(l: StoredValue<Letter>, doubt: RwSignal<Option<Doubt>>, original: RwSignal<bool>) -> impl IntoView {
     let c = ctx();
     let place = NodeRef::<leptos::html::Div>::new();
     let quoted = l.with_value(|l| l.html.contains("gmail_quote") || l.html.contains("<blockquote") || l.html.contains("yahoo_quoted"));
@@ -266,7 +268,6 @@ fn Paper(l: StoredValue<Letter>, doubt: RwSignal<Option<Doubt>>) -> impl IntoVie
         l.with_value(|l| {
             // Their style sheet first, ours has the last word.
             theirs.set_text_content(Some(&l.css));
-            div.set_inner_html(&l.html);
         });
         div.set_class_name("letter");
         let _ = div.set_attribute("dir", "auto");
@@ -288,7 +289,28 @@ fn Paper(l: StoredValue<Letter>, doubt: RwSignal<Option<Doubt>>) -> impl IntoVie
             let _ = root.add_event_listener_with_callback(kind, click.as_ref().unchecked_ref());
         }
         click.forget();
+        // A picture is as large as it says only when it is here.
+        let seen = Closure::<dyn FnMut(web_sys::Event)>::new(move |e: web_sys::Event| {
+            if let Some(i) = e.target().and_then(|t| t.dyn_into::<web_sys::HtmlImageElement>().ok()) {
+                back(&i);
+            }
+        });
+        let _ = root.add_event_listener_with_callback_and_bool("load", seen.as_ref().unchecked_ref(), true);
+        seen.forget();
         body.set_value(Some(div));
+    });
+    Effect::new(move |_| {
+        let dark = l.with_value(|l| l.paper) && !original.get() && c.dark_mail();
+        let Some(el) = place.get() else { return };
+        body.with_value(|b| {
+            let Some(b) = b else { return };
+            l.with_value(|l| b.set_inner_html(&l.html));
+            let _ = el.class_list().toggle_with_force("white", l.with_value(|l| l.paper));
+            if dark {
+                darken(b);
+                let _ = el.class_list().remove_1("white");
+            }
+        });
     });
     Effect::new(move |_| {
         let f = folded.get();
@@ -300,8 +322,66 @@ fn Paper(l: StoredValue<Letter>, doubt: RwSignal<Option<Doubt>>) -> impl IntoVie
         });
     });
     view! {
-        <div class="paper" class:white=l.with_value(|l| l.paper) node_ref=place></div>
+        <div class="paper" node_ref=place></div>
         <Show when=move || quoted && folded.get()><button class="quoted" title=move || c.t(QUOTED) aria-label=move || c.t(QUOTED) on:click=move |_| folded.set(false)><Icon name="more"/></button></Show>
+    }
+}
+/// Gives an email dark colors. All of them are read first, because children inherit what is changed on the way.
+fn darken(letter: &web_sys::Element) {
+    let style = |e: &web_sys::Element| window().get_computed_style(e).ok().flatten();
+    let Some(paper) = document().document_element().and_then(|e| style(&e)).and_then(|s| s.get_property_value("--paper").ok()).and_then(|v| Rgb::read(&v)).map(|c| c.0) else { return };
+    let mut next = vec![(letter.clone(), Ground::new(paper))];
+    let mut change = vec![];
+    while let Some((e, around)) = next.pop() {
+        let Some(s) = style(&e) else { continue };
+        let get = |n: &str| s.get_property_value(n).unwrap_or_default();
+        let color = |n: &str| Rgb::read(&get(n)).filter(|c| c.1 > 0.);
+        let mut new: Vec<(&str, String)> = vec![];
+        let mut ground = around;
+        if let Some((c, a)) = color("background-color") {
+            ground = around.under(c, a, paper);
+            new.push(("background-color", if ground == around { "transparent".into() } else { ground.new.css() }));
+        }
+        let image = get("background-image");
+        // Some senders give only a gradient. Its first color stands for it, or white text on it would seem hidden.
+        if let Some((c, a)) = image.find("rgb").and_then(|i| image[i..].split_inclusive(')').next()).and_then(Rgb::read) {
+            ground = around.under(c, a, paper);
+            new.retain(|n| n.0 != "background-color");
+            new.push(("background-color", ground.new.css()));
+        }
+        if image != "none" {
+            new.push(("background-image", "none".into()));
+        }
+        if let Some((c, _)) = color("color") {
+            new.push(("color", ground.text(c).css()));
+        }
+        for (side, width) in [("border-top-color", "border-top-width"), ("border-right-color", "border-right-width"), ("border-bottom-color", "border-bottom-width"), ("border-left-color", "border-left-width")] {
+            if get(width) != "0px"
+                && let Some((c, _)) = color(side)
+            {
+                new.push((side, around.line(c, paper).css()));
+            }
+        }
+        let inside = e.children();
+        next.extend((0..inside.length()).filter_map(|i| inside.item(i)).map(|c| (c, ground)));
+        change.push((e, new, ground.old));
+    }
+    for (e, new, old) in change {
+        if let Some(i) = e.dyn_ref::<web_sys::HtmlImageElement>() {
+            let _ = i.set_attribute("data-ground", &old.css());
+            back(i);
+        }
+        if let Some(h) = e.dyn_ref::<web_sys::HtmlElement>() {
+            for (n, v) in new {
+                let _ = h.style().set_property_with_priority(n, &v, "important");
+            }
+        }
+    }
+}
+/// A logo with see-through parts was drawn for the ground it had, so it keeps that. Spacers are left out.
+fn back(i: &web_sys::HtmlImageElement) {
+    if let Some(c) = i.get_attribute("data-ground").filter(|_| i.natural_width() > 8 && i.natural_height() > 8) {
+        let _ = web_sys::HtmlElement::style(i).set_property_with_priority("background-color", &c, "important");
     }
 }
 pub fn file_icon(name: &str, mime: &str) -> &'static str {

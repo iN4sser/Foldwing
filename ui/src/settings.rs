@@ -67,6 +67,7 @@ fn Reading() -> impl IntoView {
     let s = move || c.settings();
     view! {
         <Switch label=PICTURES more=PICTURES_MORE on=Signal::derive(move || s().images) set=move |v| c.change(|s| s.images = v)/>
+        <Switch label=DARK_MAIL on=Signal::derive(move || s().dark_mail) set=move |v| c.change(|s| s.dark_mail = v)/>
         <Choose label=UNDO_TIME all=vec![(0, say(c, OFF)), (5, count(c, SECONDS, 5)), (10, count(c, SECONDS, 10)), (30, count(c, SECONDS, 30))] now=Signal::derive(move || s().undo) set=move |v| c.change(|s| s.undo = v)/>
         <Choose label=FOLLOW_DEFAULT more=FOLLOW_DEFAULT_MORE all=vec![(0, say(c, OFF)), (2, count(c, REMIND_DAYS, 2)), (3, count(c, REMIND_DAYS, 3)), (7, count(c, REMIND_DAYS, 7))] now=Signal::derive(move || s().follow) set=move |v| c.change(|s| s.follow = v)/>
         <Choose label=KEEP more=KEEP_MORE all=vec![(30, count(c, DAYS, 30)), (365, say(c, ONE_YEAR)), (0, say(c, EVERYTHING))] now=Signal::derive(move || s().keep) set=move |v| c.change(|s| s.keep = v)/>

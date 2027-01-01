@@ -12,7 +12,7 @@ use api::*;
 use foldwing_shared::{text::*, *};
 use leptos::prelude::*;
 use parts::*;
-use wasm_bindgen::JsCast;
+use wasm_bindgen::{JsCast, prelude::Closure};
 
 fn main() {
     console_error_panic_hook::set_once();
@@ -84,6 +84,8 @@ fn Root() -> impl IntoView {
         release: RwSignal::default(),
         progress: RwSignal::default(),
         changed: RwSignal::default(),
+        night: RwSignal::default(),
+        printing: RwSignal::default(),
     };
     provide_context(c);
     let ready = RwSignal::new(false);
@@ -158,6 +160,17 @@ fn Root() -> impl IntoView {
             });
         }
     });
+    if let Ok(Some(m)) = window().match_media("(prefers-color-scheme:dark)") {
+        c.night.set(m.matches());
+        let n = m.clone();
+        let turn = Closure::<dyn FnMut()>::new(move || c.night.set(n.matches()));
+        m.set_onchange(Some(turn.as_ref().unchecked_ref()));
+        turn.forget();
+    }
+    // On paper an email has its own colors.
+    for (name, on) in [("beforeprint", true), ("afterprint", false)] {
+        let _ = window_event_listener_untyped(name, move |_| c.printing.set(on));
+    }
     let keys = window_event_listener(leptos::ev::keydown, move |e| press(c, &e));
     on_cleanup(move || keys.remove());
     let empty = Memo::new(move |_| c.start.with(|s| s.accounts.is_empty()));

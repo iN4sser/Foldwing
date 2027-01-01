@@ -95,6 +95,9 @@ fn style(css: &str) -> String {
     let css = re!(r"(?i)@(import|charset|namespace)[^;]*;").replace_all(&css, "");
     let css = re!(r"(?i)@font-face\s*\{[^}]*\}").replace_all(&css, "");
     let css = re!(r#"(?i)(url|image-set|image|src|expression)\s*\((\s*"[^"]*"\s*|\s*'[^']*'\s*|[^)]*)\)"#).replace_all(&css, "none");
+    // Every email starts from its light form. The interface makes the dark one, the same way for all.
+    let css = re!(r"(?i)\(\s*prefers-color-scheme\s*:\s*dark\s*\)").replace_all(&css, "(max-width:0px)");
+    let css = re!(r"(?i)\(\s*prefers-color-scheme\s*:\s*light\s*\)").replace_all(&css, "(min-width:0px)");
     let css = re!(r"(?i)\bposition\s*:[^;}]*").replace_all(&css, "");
     let css = re!(r"(?i):(host|root)\b(\([^)]*\))?|::slotted").replace_all(&css, ".never");
     re!(r"(?i)(^|[\s,}>])(html|body)\b([\s,{.>])").replace_all(&css, "$1.letter$3").into_owned()

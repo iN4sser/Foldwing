@@ -1,5 +1,6 @@
 //! What the engine and the interface say to each other.
 pub mod text;
+pub mod tint;
 pub use text::{Lang, Tx};
 
 use serde::{Deserialize, Serialize};
@@ -20,6 +21,8 @@ pub struct Settings {
     pub compact: bool,
     /// Show pictures from the internet at once. Trackers are removed either way.
     pub images: bool,
+    /// In the dark theme, emails with light colors of their own are shown dark as well.
+    pub dark_mail: bool,
     /// Sort the inbox into people, newsletters, receipts and notices.
     pub focus: bool,
     /// Seconds to take a sent email back.
@@ -45,6 +48,7 @@ impl Default for Settings {
             accent: "sky".into(),
             compact: false,
             images: false,
+            dark_mail: true,
             focus: true,
             undo: 10,
             keep: 365,
