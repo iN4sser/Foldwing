@@ -94,6 +94,97 @@ pub fn snippet(text: &str) -> String {
     let t: String = own.join(" ").chars().filter(|c| !matches!(c, '\u{200b}'..='\u{200f}' | '\u{34f}' | '\u{ad}' | '\u{feff}' | '\u{2007}')).collect();
     t.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(180).collect()
 }
+/// What emails call a one-time code.
+const CODE: &[&str] = &[
+    "verification code", "security code", "one-time", "one time", "otp", "passcode", "login code", "log-in code", "sign-in code", "signin code", "access code", "authentication code", "confirmation code", "your code", "code is", "2fa",
+    "رمز التحقق", "رمز التأكيد", "رمز الدخول", "رمز الأمان", "رمز المرور", "رمز المصادقة", "رمزك", "كود التحقق", "كود التفعيل", "رمز التفعيل", "لمرة واحدة",
+    "código de verificación", "código de seguridad", "código de acceso", "código de confirmación", "un solo uso", "tu código", "su código",
+    "código de verificação", "código de segurança", "código de confirmação", "uso único", "seu código",
+    "code de vérification", "code de sécurité", "code de confirmation", "code de connexion", "code d'accès", "usage unique", "votre code", "ton code",
+    "bestätigungscode", "sicherheitscode", "verifizierungscode", "einmalcode", "einmalpasswort", "anmeldecode", "zugangscode", "ihr code", "dein code",
+    "codice di verifica", "codice di sicurezza", "codice di conferma", "codice di accesso", "codice monouso", "tuo codice",
+];
+/// Codes that are for shops and travel.
+const OTHER: &[&str] = &["promo", "discount", "coupon", "voucher", "booking", "reservation", "order", "descuento", "reserva", "desconto", "réduction", "rabatt", "gutschein", "sconto", "خصم", "حجز", "رقم الطلب"];
+/// The one-time code in an email, if it holds one.
+pub fn code(subject: &str, text: &str) -> Option<String> {
+    let c: Vec<char> = format!("{subject}\n{text}").chars().take(4000).map(|c| match c {
+        '\u{660}'..='\u{669}' => char::from(b'0' + (c as u32 - 0x660) as u8),
+        '\u{2019}' => '\'',
+        '\u{a0}' => ' ',
+        c => c,
+    }).collect();
+    let low: Vec<char> = c.iter().map(|c| c.to_lowercase().next().unwrap_or(*c)).collect();
+    let at = |words: &[&str]| -> Vec<(usize, usize)> {
+        words.iter().flat_map(|w| {
+            let w: Vec<char> = w.chars().collect();
+            low.windows(w.len()).enumerate().filter(|(i, x)| *x == w && (*i == 0 || !low[i - 1].is_alphanumeric())).map(|(i, _)| (i, i + w.len())).collect::<Vec<_>>()
+        }).collect()
+    };
+    let (names, others) = (at(CODE), at(OTHER));
+    let mut best: Option<(usize, String)> = None;
+    let mut i = 0;
+    while i < c.len() {
+        if !c[i].is_ascii_alphanumeric() || i > 0 && (c[i - 1].is_alphanumeric() || "+/.@_#$€£-:".contains(c[i - 1]) && !(c[i - 1] == ':' || c[i - 1] == '-' && i > 1 && c[i - 2].is_ascii_uppercase())) {
+            i += 1;
+            continue;
+        }
+        let word = |from: usize| c[from..].iter().take_while(|c| c.is_ascii_alphanumeric()).count();
+        let mut end = i + word(i);
+        let digits = |a: usize, b: usize| c[a..b].iter().all(|c| c.is_ascii_digit());
+        // Often written in two halves: 123 456 or 123-456.
+        if digits(i, end) && (3..=4).contains(&(end - i)) && end < c.len() && " -".contains(c[end]) {
+            let n = word(end + 1);
+            if n == end - i && digits(end + 1, end + 1 + n) {
+                end += 1 + n;
+            }
+        }
+        let got: String = c[i..end].iter().filter(|c| c.is_ascii_alphanumeric()).collect();
+        let n = got.len();
+        let number = got.bytes().all(|b| b.is_ascii_digit());
+        let mixed = n >= 5 && got.bytes().any(|b| b.is_ascii_digit()) && got.bytes().all(|b| b.is_ascii_digit() || b.is_ascii_uppercase());
+        // A web address, an amount, a date or a time goes on behind it.
+        let goes_on = c.get(end).is_some_and(|x| "/@_%:$€£".contains(*x) || ".,-".contains(*x) && c.get(end + 1).is_some_and(|y| y.is_alphanumeric()));
+        let year = n == 4 && (got.starts_with("19") || got.starts_with("20"));
+        if (4..=8).contains(&n) && (number || mixed) && !goes_on {
+            let near = |l: &[(usize, usize)], before: usize, after: usize| l.iter().filter_map(|&(a, b)| if b <= i { (i - b <= before).then_some(i - b) } else { (a >= end && a - end <= after).then(|| 2 * (a - end) + 5) }).min();
+            // A year only counts right behind the name of the code.
+            if let Some(d) = near(&names, if year { 12 } else { 160 }, if year || mixed && !number { 0 } else { 60 })
+                && near(&others, 20, 0).is_none()
+                && best.as_ref().is_none_or(|b| d < b.0)
+            {
+                best = Some((d, got));
+            }
+        }
+        i = end;
+    }
+    best.map(|b| b.1)
+}
+#[test]
+fn codes() {
+    for (subject, text, want) in [
+        ("Your verification code", "Hi Layla,\n\n482913\n\nIt ends in 10 minutes.", "482913"),
+        ("Sign in", "Use 123 456 as your one-time code. Call +966 11 234 5678 for help.", "123456"),
+        ("G-551204 is your verification code", "", "551204"),
+        ("Login", "Your code is: F7K2QD. Sent on 2027-01-01.", "F7K2QD"),
+        ("رمز التحقق", "رمز التحقق الخاص بك هو ٤٨٢٩١٣ وصالح لمدة 5 دقائق", "482913"),
+        ("Código", "Tu código de verificación es 0042.", "0042"),
+        ("Connexion", "Voici votre code : 77 1234", "1234"),
+        ("Anmeldung", "Dein Code: 903-118", "903118"),
+        ("PIN", "Your security code is 2024", "2024"),
+    ] {
+        assert_eq!(code(subject, text).as_deref(), Some(want), "{subject}");
+    }
+    for (subject, text) in [
+        ("Invoice 20931", "Your order 882731 costs 1200.50 SAR. Call +966112345678."),
+        ("Sale", "Your code is waiting: use discount code SAVE2027"),
+        ("Booking", "Your booking code is ABC1234"),
+        ("Meeting", "Let us meet on 12/05/2027 at 14:30, room 4021."),
+        ("Your security code was changed in 2026", "If this was not you, open https://x.test/reset/889921"),
+    ] {
+        assert_eq!(code(subject, text), None, "{subject}");
+    }
+}
 /// A name that is safe to save under on every system.
 pub fn file_name(n: &str) -> String {
     let n: String = n.chars().map(|c| if c.is_control() || "/\\:*?\"<>|".contains(c) { '_' } else { c }).filter(|c| !matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')).collect();

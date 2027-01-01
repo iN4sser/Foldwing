@@ -20,12 +20,21 @@ url = "2"
 percent-encoding = "2"
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider", "http2", "system-proxy"] }
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-clipboard-manager = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies]
 tauri-winrt-notification = "0.7"
+windows = { version = "0.61", features = ["UI_Notifications", "Foundation_Collections"] }
+windows-registry = "0.101"
 
-[target.'cfg(not(windows))'.dependencies]
+[target.'cfg(windows)'.dev-dependencies]
+tempfile = "3"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+mac-notification-sys = "0.6"
+
+[target.'cfg(not(any(windows, target_os = "macos")))'.dependencies]
 notify-rust = "4"

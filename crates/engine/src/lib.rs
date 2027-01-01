@@ -223,21 +223,21 @@ impl Engine {
         }
         self.post()?;
         let l = self.lang();
-        let woken = self.db().all("SELECT thread, MAX(CASE WHEN name = '' THEN addr ELSE name END), subject FROM messages WHERE snooze > ?1 AND snooze <= ?2 GROUP BY thread", [before, now], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)))?;
+        let woken = self.db().all("SELECT thread, CASE WHEN name = '' THEN addr ELSE name END, subject, snippet, MAX(date) FROM messages WHERE snooze > ?1 AND snooze <= ?2 GROUP BY thread", [before, now], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?)))?;
         let late = self.db().all("SELECT f.thread, (SELECT subject FROM messages m WHERE m.thread = f.thread ORDER BY date LIMIT 1) FROM follow f WHERE due <= ?1 AND told = 0", [now], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<String>>(1)?)))?;
         if woken.is_empty() && late.is_empty() {
             return Ok(());
         }
         let notify = self.db().settings().notify;
         self.db().run("UPDATE follow SET told = 1 WHERE due <= ?1", [now])?;
-        for (t, who, subject) in woken {
+        for (t, title, text, more) in woken {
             if notify {
-                self.emit(Event::Notify(t, who, subject));
+                self.emit(Event::Notify(Note { threads: vec![t], title, text, more, code: None, unread: true }));
             }
         }
         for (t, subject) in late {
             if notify {
-                self.emit(Event::Notify(t, text::N_FOLLOW.get(l).into(), subject.unwrap_or_default()));
+                self.emit(Event::Notify(Note { threads: vec![t], title: text::N_FOLLOW.get(l).into(), text: subject.unwrap_or_default(), ..Default::default() }));
             }
         }
         self.emit(Event::Changed);
@@ -268,7 +268,7 @@ impl Engine {
                 }
                 let mail = match db.raw_of(id)? {
                     Some(raw) => Mail::read(&raw),
-                    None => Mail { from: Person { name: name.clone(), email: addr.clone() }, to: vec![Person { name: recipients, email: "".into() }], subject: subject.clone(), text: snippet, ..Default::default() },
+                    None => Mail { from: Person { name: name.clone(), email: addr.clone() }, to: vec![Person { name: recipients, email: "".into() }], subject: subject.clone(), text: snippet.clone(), ..Default::default() },
                 };
                 for (_, r) in rules.iter().filter(|r| sort::matches(&r.1, &mail)) {
                     for act in &r.actions {
@@ -279,20 +279,24 @@ impl Engine {
                     }
                 }
                 let still = db.number("SELECT COUNT(*) FROM messages m JOIN folders f ON f.id = m.folder WHERE m.id = ?1 AND f.role = 1 AND m.seen = 0", [id])? > 0;
-                if still && !seen && now() - date < DAY && (grp == 0 || !s.notify_people) {
-                    tell.push((t, if name.is_empty() { addr } else { name }, subject));
+                if still && !seen && now() - date < DAY && (grp == 0 || !s.people_only) {
+                    let more = if mail.text.trim().is_empty() { snippet } else { sort::snippet(&mail.text) };
+                    tell.push(Note { threads: vec![t], code: sort::code(&subject, &mail.text), title: if name.is_empty() { addr } else { name }, text: subject, more, unread: true });
                 }
             }
         }
         if !s.notify || !self.awake(a)? {
             return Ok(());
         }
-        if tell.len() > 3 {
-            self.emit(Event::Notify(tell[0].0, text::N_MANY.get(l).replace("{}", &tell.len().to_string()), a.email.clone()));
-        } else {
-            for (t, who, subject) in tell {
-                self.emit(Event::Notify(t, who, subject));
-            }
+        // Somebody waits for a code, so it never disappears among the others.
+        let (codes, mut rest): (Vec<_>, Vec<_>) = tell.into_iter().partition(|n: &Note| n.code.is_some());
+        if rest.len() > 3 {
+            let title = text::N_MANY.get(l).replace("{}", &rest.len().to_string());
+            let more = rest.iter().map(|n| n.title.as_str()).collect::<Vec<_>>().join(", ").chars().take(180).collect();
+            rest = vec![Note { threads: rest.iter().flat_map(|n| n.threads.clone()).collect(), title, text: a.email.clone(), more, code: None, unread: true }];
+        }
+        for n in rest.into_iter().chain(codes) {
+            self.emit(Event::Notify(n));
         }
         Ok(())
     }

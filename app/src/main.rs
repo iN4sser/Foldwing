@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 //! The desktop app: connects the interface to the engine and the system.
 mod update;
+#[cfg(windows)]
+mod toast;
 
 use foldwing_engine::{Engine, vault};
 use foldwing_shared::*;
@@ -8,6 +10,7 @@ use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, DragDropEvent, Emitter, Manager, State, WindowEvent, menu::{Menu, MenuItem}, tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}};
+use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -147,33 +150,97 @@ fn show(app: &AppHandle) {
         let _ = w.set_focus();
     }
 }
-fn to_thread(app: &AppHandle, thread: i64) {
-    show(app);
-    let _ = app.emit("show", thread);
+/// Shows what a notification looks like, or says why there is none.
+#[tauri::command]
+fn try_notification(app: AppHandle) -> Result<(), String> {
+    let l = lang(&app);
+    tell(&app, Note { title: "Foldwing".into(), text: text::N_TRY.get(l).into(), code: Some("482913".into()), unread: true, ..Default::default() })
 }
-/// A notification. A click opens the conversation.
-fn tell(app: &AppHandle, thread: i64, title: String, text: String) {
-    let app = app.clone();
+fn lang(app: &AppHandle) -> text::Lang {
+    text::Lang::choose(&app.state::<Core>().db().settings().lang, &sys_locale::get_locale().unwrap_or_default())
+}
+/// The buttons of a notification: what they do and what they say.
+fn buttons(n: &Note, l: text::Lang) -> Vec<(&'static str, String)> {
+    let mut b = vec![];
+    if let Some(c) = &n.code {
+        b.push(("copy", text::N_COPY.get(l).replace("{}", c)));
+    }
+    if n.unread {
+        b.push(("read", text::MARK_READ.get(l).into()));
+    }
+    b.push(("ignore", text::N_IGNORE.get(l).into()));
+    b
+}
+/// A click on a notification or on one of its buttons. The notification closes by itself.
+fn answer(app: &AppHandle, n: &Note, what: &str) {
+    match what {
+        "copy" => {
+            if let Some(c) = &n.code {
+                let _ = app.clipboard().write_text(c);
+            }
+        }
+        "read" if !n.threads.is_empty() => {
+            let (core, app, threads) = (app.state::<Core>().inner().clone(), app.clone(), n.threads.clone());
+            tauri::async_runtime::spawn(async move {
+                let _ = core.ask(Ask::Act { threads, act: Act::Read(true) }).await;
+                let _ = app.emit("engine", Event::Changed);
+            });
+        }
+        "open" => {
+            show(app);
+            if let Some(t) = n.threads.first() {
+                let _ = app.emit("show", t);
+            }
+        }
+        _ => {}
+    }
+}
+fn tell(app: &AppHandle, n: Note) -> Result<(), String> {
+    let (app, l) = (app.clone(), lang(app));
+    let buttons = buttons(&n, l);
     #[cfg(windows)]
     {
-        let id = if cfg!(debug_assertions) { tauri_winrt_notification::Toast::POWERSHELL_APP_ID.to_string() } else { app.config().identifier.clone() };
-        let _ = tauri_winrt_notification::Toast::new(&id).title(&title).text1(&text).on_activated(move |_| { to_thread(&app, thread); Ok(()) }).show();
+        let id = app.config().identifier.clone();
+        toast::show(&id, &n.clone(), &buttons, move |what| answer(&app, &n, what))
     }
     #[cfg(target_os = "macos")]
     {
-        // A click brings Foldwing to the front.
-        let _ = (thread, notify_rust::set_application(&app.config().identifier));
-        std::thread::spawn(move || _ = notify_rust::Notification::new().summary(&title).body(&text).show());
+        use mac_notification_sys::{MainButton, Notification, NotificationResponse};
+        let _ = mac_notification_sys::set_application(&app.config().identifier);
+        // A Mac shows one button of ours and "Ignore". With a code, the button opens a little menu.
+        std::thread::spawn(move || {
+            let own: Vec<&str> = buttons.iter().filter(|b| b.0 != "ignore").map(|b| b.1.as_str()).collect();
+            let mut m = Notification::new();
+            m.title(&n.title).subtitle(&n.text).message(&n.more).close_button(text::N_IGNORE.get(l)).wait_for_click(true);
+            match own[..] {
+                [] => {}
+                [one] => _ = m.main_button(MainButton::SingleAction(one)),
+                _ => _ = m.main_button(MainButton::DropdownActions(text::N_OPTIONS.get(l), &own)),
+            }
+            match m.send() {
+                Ok(NotificationResponse::Click) => answer(&app, &n, "open"),
+                Ok(NotificationResponse::ActionButton(t)) => answer(&app, &n, buttons.iter().find(|b| b.1 == t).map_or("", |b| b.0)),
+                _ => {}
+            }
+        });
+        Ok(())
     }
     #[cfg(not(any(windows, target_os = "macos")))]
-    std::thread::spawn(move || {
-        // The text comes from a stranger, and many Linux desktops read it as HTML.
-        let text = text.replace('&', "&amp;").replace('<', "&lt;");
-        let n = notify_rust::Notification::new().appname("Foldwing").icon("foldwing").summary(&title).body(&text).action("default", "Foldwing").show();
-        if let Ok(n) = n {
-            n.wait_for_action(|a| if a == "default" { to_thread(&app, thread) });
-        }
-    });
+    {
+        std::thread::spawn(move || {
+            // The text comes from a stranger, and many Linux desktops read it as HTML.
+            let text = [n.text.as_str(), n.more.as_str()].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n").replace('&', "&amp;").replace('<', "&lt;");
+            let mut m = notify_rust::Notification::new();
+            m.appname("Foldwing").icon("foldwing").summary(&n.title).body(&text).action("default", "Foldwing");
+            for (what, label) in &buttons {
+                m.action(what, label);
+            }
+            if let Ok(h) = m.show() {
+                h.wait_for_action(|a| answer(&app, &n, if a == "default" { "open" } else { a }));
+            }
+        });
+        Ok(())
+    }
 }
 fn home(app: &AppHandle) -> Result<PathBuf, Box<dyn std::error::Error>> {
     #[cfg(debug_assertions)]
@@ -213,13 +280,14 @@ fn main() {
                 write_to(app, l);
             }
         }))
+        .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         // The window shows Foldwing and nothing else, whatever an email tries.
         .plugin(tauri::plugin::Builder::<tauri::Wry>::new("stay").on_navigation(|_, u| u.scheme() == "tauri" || u.host_str() == Some("tauri.localhost") || cfg!(debug_assertions) && u.host_str() == Some("localhost")).build())
         .manage(update::Found::default())
         .manage(Waiting(Mutex::new(Some(vec![]))))
-        .invoke_handler(tauri::generate_handler![ask, ready, dress, open_link, open_file, save_file, pick_files, update::look_for_update, update::fetch_update, update::install_update])
+        .invoke_handler(tauri::generate_handler![ask, ready, try_notification, dress, open_link, open_file, save_file, pick_files, update::look_for_update, update::fetch_update, update::install_update])
         .register_asynchronous_uri_scheme_protocol("letter", |ctx, req, answer| {
             let core = ctx.app_handle().state::<Core>().inner().clone();
             let path = req.uri().path().to_string();
@@ -241,8 +309,8 @@ fn main() {
             }
             let (on, open) = (h.clone(), h.clone());
             let heard = move |e: Event| {
-                if let Event::Notify(t, title, text) = &e {
-                    tell(&on, *t, title.clone(), text.clone());
+                if let Event::Notify(n) = &e {
+                    let _ = tell(&on, n.clone());
                 }
                 let _ = on.emit("engine", e);
             };
@@ -253,6 +321,10 @@ fn main() {
             let core = Engine::start(&home(&h)?, Arc::new(vault::System), locale.clone(), h.package_info().version.to_string(), heard, move |u| _ = browse(&open, &u))?;
             let l = text::Lang::choose(&core.db().settings().lang, &locale);
             app.manage(core);
+            #[cfg(windows)]
+            if let Err(e) = toast::introduce(&h.config().identifier, &home(&h)?) {
+                eprintln!("notifications: {e}");
+            }
             // Some Linux desktops have no place for it.
             let _ = tray(&h, l);
             if let Some(l) = link_in(&std::env::args().collect::<Vec<_>>()) {

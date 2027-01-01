@@ -49,3 +49,7 @@ jobs:
       - if: runner.os != 'Linux'
         name: The system's safe storage
         run: cargo test -p foldwing-engine --test vault -- --ignored
+      - if: runner.os == 'Windows'
+        name: Windows shows a notification
+        continue-on-error: true
+        run: cargo test -p foldwing windows_keeps_it -- --ignored

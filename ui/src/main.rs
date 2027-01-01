@@ -111,7 +111,7 @@ fn Root() -> impl IntoView {
             c.show(Toast { bad: true, text: format!("{}. {}", NOT_SENT.get(l), error(&code, l)), back: None }, 12000);
         }
         Event::Progress(p) => c.progress.set((p < 1.).then_some(p)),
-        Event::Sent(_) | Event::Notify(..) => {}
+        Event::Sent(_) | Event::Notify(_) => {}
     });
     // A click on a notification.
     listen("show", move |t: i64| {

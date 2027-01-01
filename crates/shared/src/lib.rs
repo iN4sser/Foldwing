@@ -30,7 +30,7 @@ pub struct Settings {
     pub follow: u32,
     pub notify: bool,
     /// Only people, not newsletters, receipts and notices.
-    pub notify_people: bool,
+    pub people_only: bool,
     /// Keep receiving while the window is closed.
     pub stay: bool,
     pub updates: bool,
@@ -51,7 +51,7 @@ impl Default for Settings {
             keep: 365,
             follow: 0,
             notify: true,
-            notify_people: true,
+            people_only: false,
             stay: true,
             updates: true,
             google_id: "".into(),
@@ -414,6 +414,19 @@ pub struct Start {
     /// Which sign-in pages work in this build: Google, Microsoft.
     pub signin: [bool; 2],
 }
+/// A notification. Without conversations it is only a try.
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+pub struct Note {
+    pub threads: Vec<i64>,
+    pub title: String,
+    pub text: String,
+    /// The beginning of the email.
+    pub more: String,
+    /// A one-time code to copy.
+    pub code: Option<String>,
+    /// About an email that can be marked as read, not a reminder.
+    pub unread: bool,
+}
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub enum Event {
     /// Emails or folders changed.
@@ -421,8 +434,7 @@ pub enum Event {
     Status(Status),
     Sent(i64),
     NotSent(i64, String),
-    /// Show a notification: conversation, title, text.
-    Notify(i64, String, String),
+    Notify(Note),
     Progress(f32),
 }
 

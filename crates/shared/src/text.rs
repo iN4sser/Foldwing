@@ -247,6 +247,8 @@ ONE_YEAR = "One year", "سنة واحدة", "Un año", "Um ano", "Un an", "Ein J
 EVERYTHING = "Everything", "كل شيء", "Todo", "Tudo", "Tout", "Alles", "Tutto";
 NOTIFY = "Notifications", "الإشعارات", "Notificaciones", "Notificações", "Notifications", "Benachrichtigungen", "Notifiche";
 NOTIFY_PEOPLE = "Only for emails from people", "لرسائل الأشخاص فقط", "Solo para correos de personas", "Só para e-mails de pessoas", "Seulement pour les e-mails de personnes", "Nur bei E-Mails von Personen", "Solo per le email delle persone";
+TRY_NOTIFY = "Show a test notification", "عرض إشعار تجريبي", "Mostrar una notificación de prueba", "Mostrar uma notificação de teste", "Afficher une notification d'essai", "Testbenachrichtigung zeigen", "Mostra una notifica di prova";
+TRY_MORE = "Nothing appears? Turn off Do Not Disturb, and allow Foldwing in your system's notification settings.", "لا يظهر شيء؟ أوقف وضع عدم الإزعاج، واسمح لتطبيق Foldwing في إعدادات الإشعارات بجهازك.", "¿No aparece nada? Desactiva No molestar y permite Foldwing en los ajustes de notificaciones del sistema.", "Nada aparece? Desative o Não perturbe e permita o Foldwing nas configurações de notificações do sistema.", "Rien n'apparaît ? Désactivez Ne pas déranger et autorisez Foldwing dans les réglages de notifications du système.", "Nichts zu sehen? Schalte Nicht stören aus und erlaube Foldwing in den Benachrichtigungseinstellungen deines Systems.", "Non appare nulla? Disattiva Non disturbare e consenti Foldwing nelle impostazioni delle notifiche del sistema.";
 STAY = "Keep running when the window is closed", "الاستمرار بعد إغلاق النافذة", "Seguir activo al cerrar la ventana", "Continuar ao fechar a janela", "Rester actif fenêtre fermée", "Nach dem Schließen weiterlaufen", "Resta attivo a finestra chiusa";
 STAY_MORE = "New mail, reminders and scheduled emails keep working. Quit from the icon near the clock.", "يستمر وصول البريد والتذكيرات والرسائل المجدولة. للخروج استخدم الأيقونة قرب الساعة.", "El correo, los avisos y los envíos programados siguen funcionando. Sal desde el icono junto al reloj.", "E-mails, avisos e envios agendados continuam. Para sair, use o ícone perto do relógio.", "Le courrier, les rappels et les envois programmés continuent. Quittez depuis l'icône près de l'horloge.", "Neue Mails, Erinnerungen und geplante E-Mails laufen weiter. Beenden über das Symbol bei der Uhr.", "Posta, promemoria e invii programmati continuano. Esci dall'icona vicino all'orologio.";
 PROFILES = "Profiles", "الملفات الشخصية", "Perfiles", "Perfis", "Profils", "Profile", "Profili";
@@ -285,6 +287,10 @@ K_MOVE = "Next and previous email", "الرسالة التالية والساب�
 
 // Notifications and the icon near the clock
 N_FOLLOW = "No answer yet", "لم يصل رد بعد", "Aún sin respuesta", "Ainda sem resposta", "Toujours pas de réponse", "Noch keine Antwort", "Ancora nessuna risposta";
+N_TRY = "New emails will show up like this.", "ستظهر الرسائل الجديدة هكذا.", "Así aparecerán los correos nuevos.", "Os novos e-mails vão aparecer assim.", "Les nouveaux e-mails s'afficheront ainsi.", "So erscheinen neue E-Mails.", "Le nuove email appariranno così.";
+N_IGNORE = "Ignore", "تجاهل", "Ignorar", "Ignorar", "Ignorer", "Ignorieren", "Ignora";
+N_COPY = "Copy code {}", "نسخ الرمز {}", "Copiar código {}", "Copiar código {}", "Copier le code {}", "Code {} kopieren", "Copia codice {}";
+N_OPTIONS = "Options", "خيارات", "Opciones", "Opções", "Options", "Optionen", "Opzioni";
 N_MANY = "{} new emails", "{} رسائل جديدة", "{} correos nuevos", "{} novos e-mails", "{} nouveaux e-mails", "{} neue E-Mails", "{} nuove email";
 SHOW = "Open Foldwing", "فتح Foldwing", "Abrir Foldwing", "Abrir o Foldwing", "Ouvrir Foldwing", "Foldwing öffnen", "Apri Foldwing";
 QUIT = "Quit", "خروج", "Salir", "Sair", "Quitter", "Beenden", "Esci";
@@ -311,6 +317,7 @@ E_ACCESS = "You do not have access to this.", "ليس لديك إذن بالوص
 E_FOLDER = "This account has no folder for that.", "لا يوجد في هذا الحساب مجلد لذلك.", "Esta cuenta no tiene carpeta para eso.", "Esta conta não tem pasta para isso.", "Ce compte n'a pas de dossier pour cela.", "Dieses Konto hat dafür keinen Ordner.", "Questo account non ha una cartella per questo.";
 E_OTHER_ACCOUNT = "An email can only move within its own account.", "لا يمكن نقل الرسالة إلا داخل حسابها.", "Un correo solo puede moverse dentro de su cuenta.", "Um e-mail só pode ser movido dentro da própria conta.", "Un e-mail ne peut être déplacé que dans son compte.", "Eine E-Mail kann nur innerhalb ihres Kontos verschoben werden.", "Un'email può spostarsi solo nel proprio account.";
 E_FILE = "This file is not here. If you are offline, try again later.", "هذا الملف غير متوفر. إن كنت غير متصل فحاول لاحقًا.", "Este archivo no está aquí. Si no tienes conexión, inténtalo luego.", "Este arquivo não está aqui. Se estiver sem conexão, tente depois.", "Ce fichier n'est pas ici. Si vous êtes hors ligne, réessayez plus tard.", "Diese Datei ist nicht hier. Falls du offline bist, versuche es später.", "Questo file non è qui. Se sei offline, riprova più tardi.";
+E_NOTIFY = "Notifications from Foldwing are turned off in your system's settings.", "إشعارات Foldwing متوقفة في إعدادات جهازك.", "Las notificaciones de Foldwing están desactivadas en los ajustes del sistema.", "As notificações do Foldwing estão desativadas nas configurações do sistema.", "Les notifications de Foldwing sont désactivées dans les réglages du système.", "Benachrichtigungen von Foldwing sind in den Systemeinstellungen ausgeschaltet.", "Le notifiche di Foldwing sono disattivate nelle impostazioni del sistema.";
 E_WRITE = "The file could not be saved there.", "تعذّر حفظ الملف هناك.", "No se pudo guardar el archivo ahí.", "Não foi possível salvar o arquivo ali.", "Impossible d'enregistrer le fichier à cet endroit.", "Die Datei konnte dort nicht gespeichert werden.", "Impossibile salvare il file lì.";
 E_LATE = "Too late, this email has already left.", "فات الأوان، غادرت الرسالة.", "Demasiado tarde, este correo ya salió.", "Tarde demais, este e-mail já saiu.", "Trop tard, cet e-mail est déjà parti.", "Zu spät, diese E-Mail ist schon unterwegs.", "Troppo tardi, l'email è già partita.";
 E_UNSURE = "Foldwing stopped while sending this. Check your sent mail before you send it again.", "توقف Foldwing أثناء إرسال هذه الرسالة. راجع المرسلة قبل إعادة إرسالها.", "Foldwing se cerró mientras la enviaba. Revisa los enviados antes de repetir.", "O Foldwing parou durante o envio. Confira os enviados antes de reenviar.", "Foldwing s'est arrêté pendant l'envoi. Vérifiez vos envois avant de recommencer.", "Foldwing wurde beim Senden beendet. Prüfe die gesendeten E-Mails, bevor du es nochmal sendest.", "Foldwing si è fermato durante l'invio. Controlla gli inviati prima di riprovare.";
@@ -341,6 +348,7 @@ pub fn error(code: &str, l: Lang) -> &'static str {
         "other-account" => E_OTHER_ACCOUNT,
         "no-file" => E_FILE,
         "no-write" => E_WRITE,
+        "no-notify" => E_NOTIFY,
         "too-late" => E_LATE,
         "unsure" => E_UNSURE,
         "no-update" => E_UPDATE,

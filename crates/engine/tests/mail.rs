@@ -97,8 +97,8 @@ async fn two_computers_one_mailbox() {
     house.deliver("alice", &mail("m7", "Omar <omar@else.test>", "Coffee", 5, "", "Now?"));
     until!(d.list(Place::Inbox, "").await.iter().any(|r| r.subject == "Coffee"));
     until!(d.list(Place::Archive, "robot").await.len() == 1);
-    let told: Vec<_> = d.events.lock().unwrap().iter().filter_map(|e| if let Event::Notify(_, who, what) = e { Some((who.clone(), what.clone())) } else { None }).collect();
-    assert_eq!(told, [("Omar".to_string(), "Coffee".to_string())]);
+    let told: Vec<_> = d.events.lock().unwrap().iter().filter_map(|e| if let Event::Notify(n) = e { Some((n.title.clone(), n.text.clone(), n.more.clone())) } else { None }).collect();
+    assert_eq!(told, [("Omar".to_string(), "Coffee".to_string(), "Now?".to_string())]);
 
     // Writing: undo first, then really, with a file and a reminder, to somebody who answers.
     let file = dir.path().join("الخطة.pdf");

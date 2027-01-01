@@ -78,7 +78,11 @@ fn Notify() -> impl IntoView {
     let s = move || c.settings();
     view! {
         <Switch label=NOTIFY on=Signal::derive(move || s().notify) set=move |v| c.change(|s| s.notify = v)/>
-        <Show when=move || s().notify><Switch label=NOTIFY_PEOPLE on=Signal::derive(move || s().notify_people) set=move |v| c.change(|s| s.notify_people = v)/></Show>
+        <Show when=move || s().notify>
+            <Switch label=NOTIFY_PEOPLE on=Signal::derive(move || s().people_only) set=move |v| c.change(|s| s.people_only = v)/>
+            <div class="line"><span class="words"><small>{move || c.t(TRY_MORE)}</small></span>
+                <button on:click=move |_| spawn(async move { c.check(call::<()>("try_notification", serde_json::json!({})).await); })>{move || c.t(TRY_NOTIFY)}</button></div>
+        </Show>
         <Switch label=STAY more=STAY_MORE on=Signal::derive(move || s().stay) set=move |v| c.change(|s| s.stay = v)/>
     }
 }

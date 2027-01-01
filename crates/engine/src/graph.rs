@@ -301,6 +301,8 @@ impl<'a> Graph<'a> {
         Ok(())
     }
 }
+/// How often to look for new emails.
+const LOOK: Duration = Duration::from_secs(45);
 /// 2027-01-01T12:00:00Z in seconds.
 fn time(s: &str) -> i64 {
     mail_parser::DateTime::parse_rfc3339(s).map_or(0, |d| d.to_timestamp())
@@ -323,10 +325,13 @@ pub async fn keep(e: &Arc<Engine>, id: i64, hub: &Hub) -> Res<()> {
                 let (c, news) = g.sync(&b).await?;
                 changed |= c;
                 if b.role == Role::Inbox && !news.is_empty() {
+                    let mut r = Ok(());
                     for n in news.iter().take(20) {
-                        g.text(*n).await?;
+                        r = r.and(g.text(*n).await);
                     }
+                    // They are known now and never new again, so this comes before any trouble.
                     e.arrived(&a, &news)?;
+                    r?;
                 }
                 g.serve(hub).await?;
             }
@@ -339,6 +344,8 @@ pub async fn keep(e: &Arc<Engine>, id: i64, hub: &Hub) -> Res<()> {
             e.emit(Event::Changed);
         }
         let since = e.since();
+        // New emails are not kept waiting while thousands of older ones are fetched.
+        let pause = everything.min(Instant::now() + LOOK);
         loop {
             let next = e.db().missing(id, since, 8)?;
             if next.is_empty() {
@@ -350,13 +357,13 @@ pub async fn keep(e: &Arc<Engine>, id: i64, hub: &Hub) -> Res<()> {
             }
             g.serve(hub).await?;
             hub.left(e, id, since);
-            if hub.called() || Instant::now() >= everything {
+            if hub.called() || Instant::now() >= pause {
                 break;
             }
         }
-        if !hub.called() {
+        if !hub.called() && Instant::now() < pause {
             hub.busy(e, false);
-            tokio::select! { _ = hub.wake.notified() => {}, _ = tokio::time::sleep(Duration::from_secs(45)) => {} }
+            tokio::select! { _ = hub.wake.notified() => {}, _ = tokio::time::sleep(LOOK) => {} }
         }
         hub.answered();
     }

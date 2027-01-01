@@ -11,6 +11,7 @@
   WriteRegStr SHCTX "Software\RegisteredApplications" "Foldwing" "Software\Clients\Mail\Foldwing\Capabilities"
 !macroend
 !macro NSIS_HOOK_POSTUNINSTALL
+  DeleteRegKey HKCU "Software\Classes\AppUserModelId\${BUNDLEID}"
   DeleteRegKey SHCTX "Software\Classes\Foldwing.mailto"
   DeleteRegKey SHCTX "Software\Clients\Mail\Foldwing"
   DeleteRegValue SHCTX "Software\RegisteredApplications" "Foldwing"

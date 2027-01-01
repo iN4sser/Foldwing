@@ -95,6 +95,8 @@ pub async fn keep(e: &Arc<Engine>, id: i64, hub: &Hub) -> Res<()> {
         }
         // The texts of older emails, a few at a time, so that the person's own wishes come in between.
         let since = e.since();
+        // New emails are not kept waiting while thousands of older ones are fetched.
+        let pause = everything.min(Instant::now() + Duration::from_secs(45));
         loop {
             let next = e.db().missing(id, since, 25)?;
             if next.is_empty() {
@@ -103,11 +105,11 @@ pub async fn keep(e: &Arc<Engine>, id: i64, hub: &Hub) -> Res<()> {
             w.texts(next).await?;
             w.serve().await?;
             hub.left(e, id, since);
-            if hub.called() || Instant::now() >= everything {
+            if hub.called() || Instant::now() >= pause {
                 break;
             }
         }
-        if hub.called() || Instant::now() >= everything {
+        if hub.called() || Instant::now() >= pause {
             hub.answered();
             continue;
         }

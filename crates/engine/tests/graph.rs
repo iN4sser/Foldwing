@@ -234,12 +234,18 @@ async fn microsoft_365() {
     // And changes made elsewhere come down.
     {
         let mut c = cloud.lock().unwrap();
-        c.put("in", mail("b", "Lunch", "Now?"));
+        c.put("in", mail("b", "Lunch", "Your login code is 482 913."));
         c.mails[0].folder = "in".into();
         c.log.extend([("arc".into(), 0, true), ("in".into(), 0, false)]);
     }
     d.ask::<()>(Ask::SyncNow).await.unwrap();
     until!(d.list(Place::Inbox, "").await.len() == 1 && d.list(Place::Everywhere, "lunch").await.len() == 1);
+    // A new email tells, with its first words and its code. One that came back does not.
+    let notes = || d.events.lock().unwrap().iter().filter_map(|e| if let Event::Notify(n) = e { Some(n.clone()) } else { None }).collect::<Vec<_>>();
+    until!(!notes().is_empty());
+    let n = notes();
+    assert_eq!((n.len(), n[0].title.as_str(), n[0].text.as_str(), n[0].code.as_deref(), n[0].unread), (1, "Omar", "Lunch", Some("482913"), true));
+    assert!(n[0].more.starts_with("Your login code is"));
 
     // Sending, small and large.
     let big = dir.path().join("big.bin");
