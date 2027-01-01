@@ -34,14 +34,14 @@ The warnings appear because the files are not signed with a paid certificate.
 
 ## In your browser too
 
-**Foldwing – Email Alerts for Gmail & Outlook** is an extension for Chrome and Edge. It works on its own, without the app.
+**Foldwing – Email Alerts for Gmail & Outlook** is an extension for Chrome, Edge and Firefox. It works on its own, without the app.
 
 - **Alerts** with the sender, the subject and the first lines, and two buttons you choose. One-time codes are found and copied with one click.
 - **A small window** to read, search, answer and sort the email of several Gmail and Outlook accounts.
 - **Quiet** at night, in meetings or in full screen, except for the people you choose.
 - **Private:** your email travels only between your browser and your mail service. See the [privacy policy](https://in4sser.github.io/Foldwing/privacy.html).
 
-It is free, and coming soon to the Chrome Web Store. Its code is not part of this repository.
+It is free, and coming soon to the Chrome Web Store and Firefox Add-ons. Its code is not part of this repository.
 
 ![The small window of the extension](docs/extension.png)
 
