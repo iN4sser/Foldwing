@@ -12,7 +12,7 @@ use tokio::net::TcpListener;
 /// The public names under which Foldwing is registered with Google and Microsoft.
 /// They are sent openly in the address of every sign-in page, so they are not secrets. Never put a client secret here.
 const GOOGLE: &str = "";
-const MICROSOFT: &str = "ecf8befd-3f7b-411d-a3bb-ebfd5934075b";
+const MICROSOFT: &str = "d8f3ee55-1264-412d-ba5b-e798191fa28e";
 
 pub struct Service {
     pub id: String,
