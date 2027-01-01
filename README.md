@@ -1,6 +1,6 @@
 <p align="center"><img src="app/icons/icon.svg" width="112" alt=""></p>
 <h1 align="center">Foldwing</h1>
-<p align="center">A calm mail app for Windows, Mac and Linux.<br><a href="README.ar.md">العربية</a></p>
+<p align="center">A calm mail app for Windows, Mac and Linux.<br><a href="https://in4sser.github.io/Foldwing/">Website</a> · <a href="README.ar.md">العربية</a></p>
 
 ![The inbox of Foldwing](docs/inbox.png)
 

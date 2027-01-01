@@ -2,7 +2,7 @@
 
 <p align="center"><img src="app/icons/icon.svg" width="112" alt=""></p>
 <h1 align="center">Foldwing</h1>
-<p align="center">تطبيق بريد هادئ لأنظمة ويندوز وماك ولينكس<br><a href="README.md">English</a></p>
+<p align="center">تطبيق بريد هادئ لأنظمة ويندوز وماك ولينكس<br><a href="https://in4sser.github.io/Foldwing/?lang=ar">الموقع</a> · <a href="README.md">English</a></p>
 
 ![الوارد في Foldwing](docs/arabic.png)
 
