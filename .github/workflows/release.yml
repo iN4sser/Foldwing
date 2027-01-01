@@ -75,6 +75,8 @@ jobs:
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # Only this step sees it. Without it the app is built without Google sign-in. See docs/sign-in.md
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         with:
           projectPath: app
           tauriScript: cargo tauri

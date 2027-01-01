@@ -1,5 +1,5 @@
 //! Signing in on Google's and Microsoft's own pages, in the person's browser (OAuth 2 with PKCE).
-//! Foldwing never sees the password, and there is no client secret: every sign-in makes its own one-time proof.
+//! Foldwing never sees the password, and every sign-in makes its own one-time proof.
 use crate::{net::HTTP, store::{Res, oops}};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD as B64};
 use foldwing_shared::{Kind, Settings};
@@ -11,36 +11,44 @@ use tokio::net::TcpListener;
 
 /// The public names under which Foldwing is registered with Google and Microsoft.
 /// They are sent openly in the address of every sign-in page, so they are not secrets. Never put a client secret here.
-const GOOGLE: &str = "";
+const GOOGLE: &str = "549028503064-5c7h1rqend96hdf8ui9u1bumov92g1ni.apps.googleusercontent.com";
 const MICROSOFT: &str = "d8f3ee55-1264-412d-ba5b-e798191fa28e";
+/// Google alone also wants the "client secret" of the registration. It opens nobody's mail, and Google knows that an
+/// installed app can't hide it. The release build gets it from the settings of the repository, so it is never in the code.
+/// A build without it has no Google sign-in, and Gmail then takes an app password.
+const GOOGLE_SECRET: &str = match option_env!("GOOGLE_CLIENT_SECRET") {
+    Some(s) => s,
+    None => "",
+};
 
 pub struct Service {
     pub id: String,
     pub page: String,
     pub token: String,
     pub scope: &'static str,
+    /// Empty when the service needs none.
+    secret: &'static str,
     extra: &'static str,
     host: &'static str,
-}
-fn clean(own: &str, ours: &str) -> String {
-    if own.trim().is_empty() { ours.into() } else { own.trim().into() }
 }
 pub fn service(kind: Kind, s: &Settings) -> Res<Service> {
     #[allow(unused_mut)]
     let mut s = match kind {
         Kind::Google => Service {
-            id: clean(&s.google_id, GOOGLE),
+            id: if GOOGLE_SECRET.trim().is_empty() { String::new() } else { GOOGLE.into() },
             page: "https://accounts.google.com/o/oauth2/v2/auth".into(),
             token: "https://oauth2.googleapis.com/token".into(),
             scope: "https://mail.google.com/ email",
+            secret: GOOGLE_SECRET,
             extra: "&access_type=offline&prompt=consent",
             host: "127.0.0.1",
         },
         Kind::Microsoft => Service {
-            id: clean(&s.microsoft_id, MICROSOFT),
+            id: if s.microsoft_id.trim().is_empty() { MICROSOFT.into() } else { s.microsoft_id.trim().into() },
             page: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize".into(),
             token: "https://login.microsoftonline.com/common/oauth2/v2.0/token".into(),
             scope: "offline_access User.Read Mail.ReadWrite Mail.Send Mail.ReadWrite.Shared Mail.Send.Shared MailboxSettings.ReadWrite User.ReadBasic.All",
+            secret: "",
             extra: "&prompt=select_account",
             host: "localhost",
         },
@@ -146,10 +154,17 @@ fn reason(error: &str, more: &str) -> &'static str {
         "sign-in-failed"
     }
 }
-async fn token(s: &Service, form: &[(&str, &str)]) -> Res<Tokens> {
+/// Adds who is asking.
+fn introduce<'a>(s: &'a Service, form: &[(&'a str, &'a str)]) -> Vec<(&'a str, &'a str)> {
     let mut form = form.to_vec();
     form.push(("client_id", &s.id));
-    let t: Tokens = HTTP.post(&s.token).form(&form).send().await.map_err(|_| "offline")?.json().await.map_err(oops)?;
+    if !s.secret.trim().is_empty() {
+        form.push(("client_secret", s.secret.trim()));
+    }
+    form
+}
+async fn token(s: &Service, form: &[(&str, &str)]) -> Res<Tokens> {
+    let t: Tokens = HTTP.post(&s.token).form(&introduce(s, form)).send().await.map_err(|_| "offline")?.json().await.map_err(oops)?;
     if t.access_token.is_empty() {
         log::warn!("sign-in: {}", t.error);
         return Err(reason(&t.error, &t.error_description).into());
@@ -163,4 +178,14 @@ pub async fn refresh(s: &Service, old: &str) -> Res<Tokens> {
 pub fn email(id_token: &str) -> Option<String> {
     let part = B64.decode(id_token.split('.').nth(1)?).ok()?;
     serde_json::from_slice::<serde_json::Value>(&part).ok()?["email"].as_str().map(String::from)
+}
+#[test]
+fn only_google_gets_its_secret() {
+    let s = Settings::default();
+    let m = service(Kind::Microsoft, &s).unwrap();
+    assert!(introduce(&m, &[]).iter().all(|f| f.0 != "client_secret"));
+    let g = Service { secret: "made up\n", ..m };
+    assert!(introduce(&g, &[]).contains(&("client_secret", "made up")));
+    // Without the secret in the build there is no Google sign-in to offer.
+    assert_eq!(service(Kind::Google, &s).is_ok(), !GOOGLE_SECRET.trim().is_empty());
 }

@@ -541,7 +541,7 @@ impl Engine {
             Ask::SaveSettings(s) => {
                 let old = self.db().settings();
                 self.db().save_settings(&s)?;
-                if old.keep != s.keep || old.google_id != s.google_id || old.microsoft_id != s.microsoft_id {
+                if old.keep != s.keep || old.microsoft_id != s.microsoft_id {
                     self.wake_all();
                 }
                 say(())

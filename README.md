@@ -70,7 +70,7 @@ cd app && cargo tauri build
 
 `cargo test` tries the engine against a real mail server if Dovecot is installed. `cargo run -p foldwing-engine --example preview` shows the interface in a browser with made-up emails.
 
-Never commit a password, a client secret or a signing key. Foldwing needs none of them.
+Never commit a password, a client secret or a signing key. Your own build works without any of them, and Gmail then takes an app password. Only the release build adds [Google's client secret](docs/sign-in.md), from the settings of this repository.
 
 ## License
 

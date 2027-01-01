@@ -34,8 +34,7 @@ pub struct Settings {
     /// Keep receiving while the window is closed.
     pub stay: bool,
     pub updates: bool,
-    /// Sign-in registrations of the person's own company, in place of the built-in ones.
-    pub google_id: String,
+    /// A Microsoft registration of the person's own company, in place of the built-in one.
     pub microsoft_id: String,
 }
 impl Default for Settings {
@@ -54,7 +53,6 @@ impl Default for Settings {
             people_only: false,
             stay: true,
             updates: true,
-            google_id: "".into(),
             microsoft_id: "".into(),
         }
     }

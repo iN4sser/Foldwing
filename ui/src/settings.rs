@@ -136,7 +136,6 @@ fn Accounts() -> impl IntoView {
         <button class="center" on:click=move |_| save_profile(Profile { name: c.t(NEW_PROFILE).into(), color: ACCENTS[c.start.with_untracked(|s| s.profiles.len()) % 6].into(), from: 480, to: 1020, days: [true; 7], ..Default::default() })><Icon name="plus"/>{move || c.t(NEW_PROFILE)}</button>
         <h2>{move || c.t(REGISTRATION)}</h2><p class="soft">{move || c.t(REGISTRATION_MORE)}</p>
         <label class="field"><span>"Microsoft"</span><input dir="ltr" spellcheck="false" prop:value=move || c.settings().microsoft_id on:change=move |e| { let v = value(&e).trim().to_string(); c.change(|s| s.microsoft_id = v) }/></label>
-        <label class="field"><span>"Google"</span><input dir="ltr" spellcheck="false" prop:value=move || c.settings().google_id on:change=move |e| { let v = value(&e).trim().to_string(); c.change(|s| s.google_id = v) }/></label>
         <Show when=move || shared.get().is_some()>
             <Dialog title=say(c, SHARED) close=move |_| shared.set(None)>
                 <form on:submit=move |e| { e.prevent_default(); let (owner, email) = (shared.get_untracked().unwrap_or(0), address.get_untracked()); spawn(async move {
