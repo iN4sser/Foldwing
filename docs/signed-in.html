@@ -8,7 +8,7 @@
 <script>
 // Hands the answer of a sign-in on to the same browser that asked for it.
 // The part of the address after # is never sent to a server.
-const known = ['mnnciobfhghpennognpohlbcidgbbfgk', 'mboodmndcbakhdjokfpgcfckabcadajb'];
+const known = ['mnnciobfhghpennognpohlbcidgbbfgk', 'mboodmndcbakhdjokfpgcfckabcadajb', 'defjimliefockmcpjmndicjknadbmpmm'];
 const asked = (new URLSearchParams(location.hash.slice(1)).get('state') || '').split('.')[0];
 location.replace('https://' + (known.includes(asked) ? asked : known[0]) + '.chromiumapp.org/' + (location.hash || '#error=empty'));
 </script>
