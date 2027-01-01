@@ -1,5 +1,13 @@
 # What is new
 
+## 0.1.1
+
+- Sign in to Gmail on Google's own page. Until Google has finished checking Foldwing, that page shows a warning, and only 100 people can sign in this way. An app password works as before.
+- Translate an email between English, Arabic, Spanish, Portuguese, French, German and Italian. This happens on your computer and the email is sent nowhere. Each language is downloaded once.
+- In the dark theme, emails are dark too. A button shows their original colors.
+- Profile pictures: your own from Google or Microsoft, and those of your colleagues in Microsoft 365. Company logos can be turned on in Settings.
+- Long lines in plain emails are no longer broken in the middle.
+
 ## 0.1.0
 
 The first version, for Windows, Mac and Linux, in English, Arabic, Spanish, Portuguese, French, German and Italian.
