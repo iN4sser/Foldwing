@@ -1,0 +1,6 @@
+/target
+/ui/dist
+/app/gen
+*.key
+*.pem
+.env*
