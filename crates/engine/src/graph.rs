@@ -244,17 +244,21 @@ impl<'a> Graph<'a> {
                     return Ok(());
                 }
                 if c.dirty & (store::FLAGS | store::LABELS) != 0 {
-                    let names: Vec<String> = {
+                    let (have, names) = {
                         let db = self.e.db();
                         let have = db.labels_of(c.id)?;
-                        db.labels()?.into_iter().filter(|l| have.contains(&l.id)).map(|l| l.name).collect()
+                        let names: Vec<String> = db.labels()?.into_iter().filter(|l| have.contains(&l.id)).map(|l| l.name).collect();
+                        (have, names)
                     };
                     let mut body = json!({"isRead": c.seen, "flag": {"flagStatus": if c.pinned { "flagged" } else { "notFlagged" }}});
                     if c.dirty & store::LABELS != 0 {
                         body["categories"] = json!(names);
                     }
                     self.tell(Method::PATCH, &format!("/messages/{id}"), body).await?;
-                    done.extend([store::FLAGS, store::LABELS]);
+                    done.push(store::FLAGS);
+                    if c.dirty & store::LABELS != 0 {
+                        self.e.db().told_labels(c.id, &have)?;
+                    }
                 }
                 if c.dirty & store::MOVE != 0 {
                     let to = self.e.db().one("SELECT path FROM folders WHERE id = ?1", [c.folder], |r| r.get::<_, String>(0))?;

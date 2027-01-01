@@ -346,7 +346,7 @@ impl Work<'_> {
                         }
                     }
                 }
-                self.e.db().told(c, store::LABELS)?;
+                self.e.db().told_labels(c.id, &have)?;
             }
             let erase: Vec<&Change> = list.iter().filter(|c| c.dirty & store::ERASE != 0).collect();
             if !erase.is_empty() {

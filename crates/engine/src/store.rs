@@ -351,8 +351,15 @@ impl Store {
             FLAGS => self.run("UPDATE messages SET dirty = dirty & ~1 WHERE id = ?1 AND seen = ?2 AND pinned = ?3", params![c.id, c.seen, c.pinned])?,
             MOVE => self.run("UPDATE messages SET sfolder = ?2, uid = NULL, dirty = CASE WHEN folder = ?2 THEN dirty & ~2 ELSE dirty END WHERE id = ?1", params![c.id, c.folder])?,
             ERASE => self.run("DELETE FROM messages WHERE id = ?1", [c.id])?,
-            _ => self.run("UPDATE messages SET dirty = dirty & ~?2 WHERE id = ?1", params![c.id, bit])?,
+            _ => return Err("unknown".into()),
         };
+        Ok(())
+    }
+    /// The same for labels: `sent` is what the server has now.
+    pub fn told_labels(&self, id: i64, sent: &[i64]) -> Res<()> {
+        if self.labels_of(id)? == sent {
+            self.run("UPDATE messages SET dirty = dirty & ~8 WHERE id = ?1", [id])?;
+        }
         Ok(())
     }
     /// The server says so. Our own unsent changes win.
