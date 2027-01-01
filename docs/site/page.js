@@ -7,6 +7,7 @@ function front(l, t) {
   // In Arabic the page shows the Arabic window from the start, and not a second time below.
   document.querySelector(".hero img").src = `site/${l === "ar" ? "arabic" : "inbox"}.webp`;
   document.querySelector(".crop img").src = `site/list${l === "ar" ? "-ar" : ""}.webp`;
+  document.querySelector("#extension img").src = `site/extension${l === "ar" ? "-ar" : ""}.webp`;
   document.querySelector(".wide figure").hidden = l === "ar";
   if (system) document.getElementById("get").textContent = t["d" + system];
 }

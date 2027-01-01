@@ -25,12 +25,25 @@ The warnings appear because the files are not signed with a paid certificate.
 - **Nothing forgotten:** snooze an email, or be reminded when nobody has answered yours.
 - **Calm writing:** take a sent email back, send it later, keep templates and a signature for each address.
 - **Files in one place:** every attachment you ever got, with search.
-- **Translate:** read an email in any of the seven languages. It is translated on your computer and sent nowhere; each language is downloaded once.
+- **Translate:** read an email in any of the seven languages. It is translated on your computer and sent nowhere; each language is downloaded once. Comes with version 0.1.1.
 - **Privacy:** trackers are removed, pictures wait for your yes, and links that pretend to lead elsewhere are pointed out.
 - **Microsoft 365:** shared mailboxes, the company address book and automatic replies.
 - **Seven languages:** English, Arabic (right to left), Spanish, Portuguese, French, German and Italian.
 
 ![Foldwing in Arabic and dark](docs/arabic.png)
+
+## In your browser too
+
+**Foldwing – Email Alerts for Gmail & Outlook** is an extension for Chrome and Edge. It works on its own, without the app.
+
+- **Alerts** with the sender, the subject and the first lines, and two buttons you choose. One-time codes are found and copied with one click.
+- **A small window** to read, search, answer and sort the email of several Gmail and Outlook accounts.
+- **Quiet** at night, in meetings or in full screen, except for the people you choose.
+- **Private:** your email travels only between your browser and your mail service. See the [privacy policy](https://in4sser.github.io/Foldwing/privacy.html).
+
+It is free, and coming soon to the Chrome Web Store. Its code is not part of this repository.
+
+![The small window of the extension](docs/extension.png)
 
 ## Good to know
 
