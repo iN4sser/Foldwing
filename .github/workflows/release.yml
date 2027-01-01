@@ -85,15 +85,6 @@ jobs:
           releaseBody: "See CHANGELOG.md for what is new."
           # Hidden until all three systems are ready.
           releaseDraft: true
-      # What an installed copy on a Mac downloads to replace itself.
-      - if: runner.os == 'macOS'
-        name: Pack the app for updates
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-        run: |
-          COPYFILE_DISABLE=1 tar -czf Foldwing_universal.app.tar.gz -C target/universal-apple-darwin/release/bundle/macos Foldwing.app
-          gh release upload "$TAG" Foldwing_universal.app.tar.gz --clobber
       - name: Open the app and take a picture
         shell: bash
         run: .github/open-app.sh
