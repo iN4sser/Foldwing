@@ -155,6 +155,22 @@ pub async fn picture(address: &str) -> Res<(String, Vec<u8>)> {
     }
     Ok((mime, all))
 }
+/// A small file from a website, and the address it came from in the end.
+pub async fn small(u: url::Url, most: usize) -> Res<(url::Url, Vec<u8>)> {
+    if !outside(&u) || u.scheme() != "https" {
+        return Err("no-file".into());
+    }
+    let mut r = OUTSIDE.get(u).timeout(Duration::from_secs(8)).send().await.and_then(|r| r.error_for_status()).map_err(|_| "offline")?;
+    let at = r.url().clone();
+    let mut all = vec![];
+    while let Some(c) = r.chunk().await.map_err(|_| "offline")? {
+        all.extend_from_slice(&c);
+        if all.len() > most {
+            return Err("no-file".into());
+        }
+    }
+    Ok((at, all))
+}
 /// The one-click unsubscribe of RFC 8058.
 pub async fn unsubscribe(address: &str) -> Res<()> {
     let u = url::Url::parse(address).map_err(|_| "unknown")?;

@@ -104,6 +104,15 @@ async fn records(name: &str, kind: RecordType) -> Vec<String> {
     all.sort();
     all.into_iter().map(|m| m.1).collect()
 }
+/// Where a company keeps its sign for mail apps (BIMI).
+pub async fn mail_sign(domain: &str) -> Option<String> {
+    lookup(&format!("default._bimi.{domain}"), RecordType::TXT).await.into_iter().find_map(|d| {
+        let RData::TXT(t) = d else { return None };
+        let t: String = t.txt_data.iter().map(|p| String::from_utf8_lossy(p).into_owned()).collect();
+        let (mut parts, v) = (t.split(';').filter_map(|p| p.split_once('=')).map(|(k, v)| (k.trim(), v.trim())), t.trim().starts_with("v=BIMI1"));
+        parts.find(|p| v && p.0 == "l" && p.1.starts_with("https://")).map(|p| p.1.to_string())
+    })
+}
 async fn srv(name: &str) -> Option<(String, u16)> {
     lookup(name, RecordType::SRV).await.into_iter().find_map(|d| if let RData::SRV(s) = d { Some((s.target.to_string().trim_end_matches('.').to_string(), s.port)) } else { None }).filter(|s| !s.0.is_empty())
 }

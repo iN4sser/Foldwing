@@ -23,6 +23,8 @@ pub struct Settings {
     pub images: bool,
     /// In the dark theme, emails with light colors of their own are shown dark as well.
     pub dark_mail: bool,
+    /// Show the signs of companies, fetched from their own websites. Off at first, as a website learns of the visit.
+    pub faces: bool,
     /// The language emails were last translated into. Empty means the language of the app.
     pub translate_to: String,
     /// Sort the inbox into people, newsletters, receipts and notices.
@@ -51,6 +53,7 @@ impl Default for Settings {
             compact: false,
             images: false,
             dark_mail: true,
+            faces: false,
             translate_to: "".into(),
             focus: true,
             undo: 10,
@@ -218,6 +221,8 @@ pub struct Query {
 pub struct Row {
     pub id: i64,
     pub account: i64,
+    /// The email whose sender's picture stands for the conversation.
+    pub face: Option<i64>,
     pub people: String,
     pub subject: String,
     pub snippet: String,

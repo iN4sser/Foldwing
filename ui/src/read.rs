@@ -203,7 +203,7 @@ fn One(l: Letter, open: bool) -> impl IntoView {
     view! {
         <article class="letter-card" class:open=open>
             <header role="button" tabindex="0" on:click=move |_| open.update(|o| *o = !*o) on:keydown=move |e| if e.key() == "Enter" { open.update(|o| *o = !*o) }>
-                <Face name=name.clone()/>
+                <Face name=name.clone() of=Some(format!("face/{id}"))/>
                 <div class="lines">
                     <div class="top"><b class="who" dir="auto">{name.clone()}</b><Show when=move || open.get()><bdi class="address">{from.email.clone()}</bdi></Show><time>{move || if open.get() { full(l.with_value(|l| l.date), c.lang.get()) } else { when(l.with_value(|l| l.date), c.lang.get()) }}</time></div>
                     <div class="taste" dir="auto">{move || if !open.get() { l.with_value(|l| l.snippet.clone()) } else if to.is_empty() && cc.is_empty() { String::new() } else if to.is_empty() { format!("{} {cc}", c.t(CC)) } else if cc.is_empty() { c.fill(TO_ME, &to) } else { format!("{} · {} {cc}", c.fill(TO_ME, &to), c.t(CC)) }}</div>

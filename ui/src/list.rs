@@ -161,7 +161,7 @@ fn Line(r: Row) -> impl IntoView {
             on:click=move |e| if e.ctrl_key() || e.meta_key() { toggle() } else { c.read(id) }
             on:keydown=move |e| if e.key() == "Enter" { c.read(id) }>
             <button class="pick" role="checkbox" aria-checked=move || picked().to_string() aria-label=r.people.clone() on:click=move |e| { e.stop_propagation(); toggle() }>
-                <Face name=r.people.clone()/><span class="tick"><Icon name="check"/></span>
+                <Face name=r.people.clone() of=r.face.map(|f| format!("face/{f}"))/><span class="tick"><Icon name="check"/></span>
             </button>
             <div class="lines">
                 <div class="top">

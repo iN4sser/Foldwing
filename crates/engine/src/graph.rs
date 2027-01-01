@@ -106,6 +106,22 @@ impl<'a> Graph<'a> {
         self.tell(Method::POST, &format!("/messages/{id}/send"), Value::Null).await?;
         Ok((id, text(&draft, "internetMessageId").trim_matches(['<', '>']).into()))
     }
+    /// The picture of the person, or of a colleague. None if there is none or this kind of account has none.
+    pub async fn photo(&self, who: Option<&str>) -> Res<Option<Vec<u8>>> {
+        let of = match who {
+            Some(w) => format!("{}/users/{}", base(), url::form_urlencoded::byte_serialize(w.as_bytes()).collect::<String>()),
+            None => self.me.clone(),
+        };
+        // The small one first. Personal accounts know only one size.
+        for size in ["photos/96x96", "photo"] {
+            match self.send(|| HTTP.get(format!("{of}/{size}/$value"))).await {
+                Ok(r) => return r.bytes().await.map(|b| Some(b.to_vec())).map_err(|_| "offline".into()),
+                Err(e) if e == "gone" || e == "refused" || e == "no-access" => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(None)
+    }
     /// People of the same company.
     pub async fn colleagues(&self, part: &str) -> Res<Vec<Person>> {
         let part: String = part.chars().filter(|c| !matches!(c, '"' | '\\' | ':')).collect();

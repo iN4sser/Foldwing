@@ -1,6 +1,7 @@
 //! The engine of Foldwing. It knows nothing about windows: the interface asks with `Ask` and listens to `Event`.
 mod clean;
 mod discover;
+mod faces;
 mod graph;
 mod imap;
 mod learn;
@@ -110,6 +111,9 @@ pub struct Engine {
     renewing: tokio::sync::Mutex<()>,
     cancel: Notify,
     learning: tokio::sync::Mutex<()>,
+    /// Pictures of senders being fetched now, and how many websites may be asked at once.
+    drawing: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+    few: tokio::sync::Semaphore,
     locale: String,
     version: String,
     home: PathBuf,
@@ -141,6 +145,8 @@ impl Engine {
             renewing: Default::default(),
             cancel: Notify::new(),
             learning: Default::default(),
+            drawing: Default::default(),
+            few: tokio::sync::Semaphore::new(4),
             locale,
             version,
             home: home.to_path_buf(),
@@ -488,12 +494,12 @@ impl Engine {
         }
         web.or(all.iter().find(|u| u.starts_with("http://"))).map(|u| u.to_string()).ok_or("unknown".into())
     }
-    /// A picture inside an email. `path` is what `clean` wrote after the base.
     /// One file of a language, for the translator in the interface.
     pub fn language(&self, pair: &str, part: &str) -> Res<Vec<u8>> {
         learn::read(&self.home, pair, part)
     }
-    pub async fn picture(&self, path: &str) -> Res<(String, Vec<u8>)> {
+    /// A picture inside an email, where `path` is what `clean` wrote after the base, or the face of a person.
+    pub async fn picture(self: &Arc<Self>, path: &str) -> Res<(String, Vec<u8>)> {
         use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD as B64};
         let plain = |s: &str| B64.decode(s).ok().and_then(|b| String::from_utf8(b).ok()).ok_or("no-file".to_string());
         let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
@@ -508,6 +514,9 @@ impl Engine {
                 let (_, mime, data) = self.db().file(id.parse().map_err(|_| "no-file")?)?;
                 if mime.starts_with("image/") && !mime.contains("svg") { Ok((mime, data)) } else { Err("no-file".into()) }
             }
+            ["face", letter] => self.face(letter.parse().map_err(|_| "no-file")?).await,
+            ["own", account] => self.own_face(account.parse().map_err(|_| "no-file")?).await,
+            ["who", addr] => self.face_of(&plain(addr)?).await,
             ["web", url] => net::picture(&plain(url)?).await,
             _ => Err("no-file".into()),
         }
@@ -604,6 +613,7 @@ impl Engine {
                     }
                     self.db().forget_account(i)?;
                 }
+                self.db().run("DELETE FROM faces", [])?;
                 if a.owner.is_none() {
                     self.forget_token(&a);
                     self.tokens.lock().unwrap().remove(&Self::key(&a));

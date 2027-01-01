@@ -297,7 +297,9 @@ fn Side() -> impl IntoView {
                     let inside = a.iter().filter(|a| a.profile == p.id).map(|a| { let v = format!("a{}", a.id); let w = v.clone(); view! { <option value=v selected=move || mailbox() == w>{format!("\u{a0}\u{a0}{}", a.email)}</option> } }).collect_view();
                     view! { <option value=v selected=move || mailbox() == w>{c.profile_name(&p)}</option>{inside} }
                 }).collect_view())}
-            </select></label>
+            </select>
+                <span class="mine">{move || { let q = c.query.with(|q| (q.account, q.profile)); c.start.with(|s| s.accounts.iter().filter(|a| q.0.is_none_or(|i| i == a.id) && q.1.is_none_or(|p| p == a.profile)).take(3).map(|a| view! { <Face name=a.email.clone() of=Some(format!("own/{}", a.id))/> }).collect_view()) }}</span>
+            </label>
             <div class="places">
                 {place(Place::Inbox, "inbox", |c| c.groups.iter().sum())}
                 {place(Place::Pinned, "pin", |_| 0)}

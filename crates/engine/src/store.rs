@@ -40,6 +40,7 @@ CREATE INDEX IF NOT EXISTS files_message ON files(message);
 CREATE TABLE IF NOT EXISTS labeled(message INT, label INT, PRIMARY KEY(message, label)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS labeled_label ON labeled(label);
 CREATE TABLE IF NOT EXISTS people(addr TEXT PRIMARY KEY, name TEXT, written INT DEFAULT 0, seen INT DEFAULT 0, last INT, grp INT);
+CREATE TABLE IF NOT EXISTS faces(key TEXT PRIMARY KEY, mime TEXT, data BLOB, due INT);
 CREATE TABLE IF NOT EXISTS outbox(id INTEGER PRIMARY KEY, json TEXT, at INT, state INT DEFAULT 0, error TEXT DEFAULT '', raw BLOB, msgid TEXT);
 CREATE TABLE IF NOT EXISTS follow(thread INTEGER PRIMARY KEY, since INT, last INT, due INT, told INT DEFAULT 0);
 CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(sender, recipients, subject, body, files, content='', contentless_delete=1, prefix='2 3', tokenize='unicode61 remove_diacritics 2');
@@ -513,12 +514,12 @@ impl Store {
         found.into_iter().map(|(t, date, snooze)| Ok(Row { date, snoozed: (snooze > now).then_some(snooze), ..self.row(t, q.place == Place::Sent)? })).collect()
     }
     pub fn row(&self, t: i64, sent: bool) -> Res<Row> {
-        struct M(String, String, String, bool, bool, bool, bool, String, String, i64, i64);
+        struct M(String, String, String, bool, bool, bool, bool, String, String, i64, i64, i64);
         let bin = "folder IN (SELECT id FROM folders WHERE role IN (5, 6))";
         let all = self.all(
-            &format!("SELECT subject, snippet, CASE WHEN name = '' THEN addr ELSE name END, seen, pinned, files, mine, msgid, recipients, account, date FROM messages WHERE thread = ?1 AND ({bin}) = (SELECT MIN({bin}) FROM messages WHERE thread = ?1) ORDER BY date"),
+            &format!("SELECT subject, snippet, CASE WHEN name = '' THEN addr ELSE name END, seen, pinned, files, mine, msgid, recipients, account, date, id FROM messages WHERE thread = ?1 AND ({bin}) = (SELECT MIN({bin}) FROM messages WHERE thread = ?1) ORDER BY date"),
             [t],
-            |r| Ok(M(r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?)),
+            |r| Ok(M(r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?)),
         )?;
         let (Some(first), Some(last)) = (all.first(), all.last()) else { return Ok(Row { id: t, ..Default::default() }) };
         let mut people: Vec<String> = vec![];
@@ -539,6 +540,8 @@ impl Store {
         Ok(Row {
             id: t,
             account: last.9,
+            // The picture of the one named first.
+            face: if sent { None } else { all.iter().find(|m| !m.6).map(|m| m.11) },
             people: people.join(", "),
             subject: first.0.clone(),
             snippet: last.1.clone(),

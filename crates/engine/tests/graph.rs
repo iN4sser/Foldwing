@@ -35,6 +35,7 @@ struct Cloud {
     busy: bool,
     away: Value,
     uploads: HashMap<String, usize>,
+    photos: u32,
 }
 struct Mail {
     folder: String,
@@ -89,6 +90,12 @@ impl Cloud {
         let at = |s: &str| s[2..].parse::<usize>().unwrap();
         match (method, &parts[1..]) {
             ("GET", []) => j(json!({"displayName": "Alice", "mail": "alice@firm.test"})),
+            ("GET", ["photos", _, _]) => (404, vec![]),
+            ("GET", ["photo", "$value"]) => (200, b"\x89PNG alice".to_vec()),
+            ("GET", ["omar%40firm.test", "photos", "96x96", "$value"]) => {
+                self.photos += 1;
+                (200, b"\x89PNG omar".to_vec())
+            }
             ("GET", ["mailFolders"]) => {
                 let all = [("in", "Inbox"), ("sent", "Sent Items"), ("bin", "Deleted Items"), ("arc", "Archive"), ("own", "مشروع")];
                 let list: Vec<Value> = all.iter().map(|f| json!({"id": f.0, "displayName": f.1, "childFolderCount": 0})).collect();
@@ -224,6 +231,17 @@ async fn microsoft_365() {
     let id: i64 = d.ask(ask).await.unwrap();
     until!(d.list(Place::Everywhere, "الميزانيه").await.len() == 1);
     let t = d.list(Place::Inbox, "").await[0].id;
+
+    // Faces: one's own, a colleague's, asked for only once, and never for a forged sender.
+    let face = async |p: &str| d.e.picture(p).await.map(|p| (p.0, String::from_utf8_lossy(&p.1[4..]).into_owned()));
+    let png = |s: &str| Ok(("image/png".to_string(), s.to_string()));
+    assert_eq!(face(&format!("own/{id}")).await, png(" alice"));
+    let letter = d.list(Place::Inbox, "").await[0].face.unwrap();
+    for _ in 0..2 {
+        assert_eq!(face(&format!("face/{letter}")).await, png(" omar"));
+    }
+    assert_eq!(cloud.lock().unwrap().photos, 1);
+    assert!(face("face/999").await.is_err());
 
     // Changes go up.
     let label: i64 = d.ask(Ask::SaveLabel(Label { id: 0, name: "مهم".into(), color: "sky".into() })).await.unwrap();

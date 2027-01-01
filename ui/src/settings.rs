@@ -69,6 +69,7 @@ fn Reading() -> impl IntoView {
     let s = move || c.settings();
     view! {
         <Switch label=PICTURES more=PICTURES_MORE on=Signal::derive(move || s().images) set=move |v| c.change(|s| s.images = v)/>
+        <Switch label=FACES more=FACES_MORE on=Signal::derive(move || s().faces) set=move |v| { look_again(); c.change(|s| s.faces = v) }/>
         <Switch label=DARK_MAIL on=Signal::derive(move || s().dark_mail) set=move |v| c.change(|s| s.dark_mail = v)/>
         <Show when=move || { held.get() > 0 }><div class="line"><span class="words"><b>{move || c.t(LANGUAGES_HELD)}</b><small>{move || size(held.get())}</small></span><button on:click=move |_| spawn(async move { match ask::<()>(Ask::Forget).await { Ok(()) => held.set(0), Err(e) => c.fail(&e) } })>{move || c.t(REMOVE)}</button></div></Show>
         <Choose label=UNDO_TIME all=vec![(0, say(c, OFF)), (5, count(c, SECONDS, 5)), (10, count(c, SECONDS, 10)), (30, count(c, SECONDS, 30))] now=Signal::derive(move || s().undo) set=move |v| c.change(|s| s.undo = v)/>
@@ -190,7 +191,7 @@ fn AccountCard(a: Account, shared: RwSignal<Option<i64>>) -> impl IntoView {
             <button class="line main" aria-expanded=move || open.get().to_string() on:click=move |_| {
                 open.update(|o| *o = !*o);
                 if owns && away.get_untracked().is_none() { spawn(async move { away.set(ask(Ask::Away(id)).await.ok()) }) }
-            }><Face name=a.with_value(|a| a.email.clone())/><span class="words"><b><bdi>{a.with_value(|a| a.email.clone())}</bdi></b>
+            }><Face name=a.with_value(|a| a.email.clone()) of=Some(format!("own/{id}"))/><span class="words"><b><bdi>{a.with_value(|a| a.email.clone())}</bdi></b>
                 <Show when=move || !trouble().is_empty()><small class="bad">{move || error(&trouble(), c.lang.get())}</small></Show></span><Icon name="down"/></button>
             <Show when=move || open.get()>
                 <label class="field"><span>{move || c.t(YOUR_NAME)}</span><input dir="auto" prop:value=name on:input=move |e| name.set(value(&e))/></label>

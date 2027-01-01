@@ -172,7 +172,7 @@ fn Receivers(label: Tx, list: RwSignal<Vec<Person>>, #[prop(optional)] focus: bo
             <Show when=move || found.with(|f| !f.is_empty())>
                 <div class="sheet people" role="listbox">
                     {move || found.get().into_iter().enumerate().map(|(i, p)| { let q = p.clone(); view! {
-                        <button type="button" class="choice" role="option" aria-selected=move || (at.get() == i).to_string() class:on=move || at.get() == i on:mousedown=move |e| { e.prevent_default(); add(q.clone()) }><Face name=p.show().to_string()/><span class="lines"><b dir="auto">{p.show().to_string()}</b><small dir="ltr">{p.email.clone()}</small></span></button>
+                        <button type="button" class="choice" role="option" aria-selected=move || (at.get() == i).to_string() class:on=move || at.get() == i on:mousedown=move |e| { e.prevent_default(); add(q.clone()) }><Face name=p.show().to_string() of=Some(format!("who/{}", b64(&p.email)))/><span class="lines"><b dir="auto">{p.show().to_string()}</b><small dir="ltr">{p.email.clone()}</small></span></button>
                     } }).collect_view()}
                 </div>
             </Show>

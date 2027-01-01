@@ -128,12 +128,38 @@ pub fn Times(#[prop(into)] on: Callback<i64>) -> impl IntoView {
 pub fn when_later(at: i64, l: Lang) -> String {
     full(at, l)
 }
-/// A colored circle with the first letter.
+thread_local! {
+    /// Pictures that do not exist, and when that turned out.
+    static NONE: std::cell::RefCell<std::collections::HashMap<String, i64>> = Default::default();
+}
+/// Looks for all pictures again.
+pub fn look_again() {
+    NONE.with_borrow_mut(|n| n.clear())
+}
+/// A colored circle with the first letter, or the picture at this path of the engine.
 #[component]
-pub fn Face(name: String) -> impl IntoView {
+pub fn Face(name: String, #[prop(optional_no_strip)] of: Option<String>) -> impl IntoView {
     let hue = name.bytes().fold(7u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32)) % 6;
     let first = name.chars().find(|c| c.is_alphanumeric()).unwrap_or('@').to_uppercase().to_string();
-    view! { <span class="face" data-hue=hue aria-hidden="true">{first}</span> }
+    // The letter stays until the picture is here, and for everybody without one.
+    let here = RwSignal::new(false);
+    let none = RwSignal::new(of.as_ref().is_none_or(|p| NONE.with_borrow(|n| n.get(p).is_some_and(|t| now() - t < 300))));
+    let path = StoredValue::new(of.unwrap_or_default());
+    let away = move || {
+        NONE.with_borrow_mut(|n| n.insert(path.get_value(), now()));
+        none.set(true)
+    };
+    view! {
+        <span class="face" class:here=here data-hue=hue aria-hidden="true">{first}
+            <Show when=move || !none.get()>
+                <img src=format!("{}{}", pictures(), path.get_value()) alt="" on:error=move |_| away() on:load=move |e| {
+                    // The tiny signs of old websites would only be a blur.
+                    let w = event_target::<web_sys::HtmlImageElement>(&e).natural_width();
+                    if (1..32).contains(&w) { away() } else { here.set(true) }
+                }/>
+            </Show>
+        </span>
+    }
 }
 #[component]
 pub fn Switch(label: Tx, #[prop(optional)] more: Option<Tx>, #[prop(into)] on: Signal<bool>, #[prop(into)] set: Callback<bool>) -> impl IntoView {

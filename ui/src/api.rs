@@ -55,6 +55,11 @@ pub async fn wait(ms: u32) {
 pub fn pictures() -> String {
     convert("", "letter").ok().and_then(|v| v.as_string()).unwrap_or_default()
 }
+/// An address as a part of a path.
+pub fn b64(s: &str) -> String {
+    let bytes: String = s.bytes().map(char::from).collect();
+    window().btoa(&bytes).unwrap_or_default().replace('+', "-").replace('/', "_").replace('=', "")
+}
 pub fn now() -> i64 {
     (js_sys::Date::now() / 1000.) as i64
 }
