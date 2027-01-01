@@ -51,7 +51,7 @@ pub fn Actions() -> impl IntoView {
             }><input id="newlabel" dir="auto" placeholder=move || c.t(NEW_LABEL)/></form>
         </Menu>
         <Menu icon="folder" label=MOVE_TO>
-            {move || c.start.with(|s| s.folders.clone()).into_iter().filter(|f| f.account == account.get() && !matches!(f.role, Role::Sent | Role::Drafts | Role::All)).map(|f| view! {
+            {move || tree(&c.start.with(|s| s.folders.iter().filter(|f| f.account == account.get()).cloned().collect::<Vec<_>>())).into_iter().filter_map(|b| b.folder).filter(|f| !matches!(f.role, Role::Sent | Role::Drafts | Role::All)).map(|f| view! {
                 <button class="choice" on:click=move |_| act(Act::Move(f.id))><Icon name="folder"/><span dir="auto">{folder_name(c, &f)}</span></button>
             }).collect_view()}
         </Menu>
@@ -78,18 +78,13 @@ impl Ctx {
         if p.is_empty() { self.open.get().into_iter().collect() } else { p }
     }
 }
-/// The names of the usual folders in the person's language.
+/// A folder's own name. Only "INBOX" is technical and gets the person's word.
+pub fn leaf(c: Ctx, path: &str) -> String {
+    if path == "INBOX" { c.t(INBOX).into() } else { path.rsplit(NEST).next().unwrap_or_default().into() }
+}
+/// The name with the folders above it.
 pub fn folder_name(c: Ctx, f: &Folder) -> String {
-    let t = match f.role {
-        Role::Inbox => INBOX,
-        Role::Sent => SENT,
-        Role::Drafts => DRAFTS,
-        Role::Archive | Role::All => ARCHIVE_PLACE,
-        Role::Junk => JUNK,
-        Role::Trash => TRASH,
-        Role::Normal => return f.name.clone(),
-    };
-    c.t(t).into()
+    f.name.split(NEST).enumerate().map(|(i, n)| if i == 0 { leaf(c, n) } else { n.into() }).collect::<Vec<_>>().join(" / ")
 }
 
 #[component]

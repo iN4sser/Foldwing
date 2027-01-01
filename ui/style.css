@@ -86,7 +86,13 @@ input[role=switch]:checked{background:var(--accent)}input[role=switch]:checked:b
 .nav.on{background:var(--paper);color:var(--ink);font-weight:600}.nav.on .icon{color:var(--accent)}
 .nav em{font-size:12px;font-weight:600;color:var(--soft);font-variant-numeric:tabular-nums}.nav.on em{color:var(--accent)}
 .cap{font-size:12.5px;color:var(--soft);padding:10px 10px 4px;font-weight:500}
-button.cap{background:none;justify-content:flex-start;min-height:0}button.cap .icon{width:14px;height:14px}
+button.cap{background:none;flex:none;justify-content:flex-start;min-height:0}button.cap .icon{width:14px;height:14px}
+button.cap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button.cap .icon{flex:none}.places button.cap{padding-top:14px}
+.branch{display:flex;align-items:center;flex:none;position:relative;padding-inline-start:calc(min(var(--depth),5)*14px)}.branch .nav{flex:1;min-width:0}
+.fold{background:none;flex:none;width:28px;min-height:34px;padding:0;color:var(--soft)}.fold .icon{width:14px;height:14px}
+.shut .icon{transform:rotate(-90deg)}[dir=rtl] .shut .icon{transform:rotate(90deg)}
+.choice em,.here em{font-size:12px;font-weight:600;color:var(--soft);font-variant-numeric:tabular-nums}
+.here{justify-content:flex-start;gap:10px;margin:0 12px 8px;flex:none}.here span{flex:1;text-align:start}
 .end{display:flex;gap:4px;align-items:center}.end .nav{flex:1;width:auto;min-width:0}
 .state{font-size:12.5px;color:var(--soft);padding:0 10px}.state.bad{color:var(--bad)}
 .newer{display:grid;gap:8px;background:var(--paper);border-radius:12px;padding:12px}.newer button{white-space:normal}

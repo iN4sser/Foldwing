@@ -62,6 +62,7 @@ pub fn Icon(#[prop(into)] name: Signal<&'static str>) -> impl IntoView {
         "clear" => "M5 5h12M11 5 8 19M14 14l6 6M20 14l-6 6",
         "page" => "M4 4h16v16H4zM8 9h8M8 13h5",
         "print" => "M7 8V3h10v5M5 8h14v8H5zM8 13h8v8H8z",
+        "filter" => "M4 6h16M7 12h10M10 18h4",
         "menu" => "M4 6h16M4 12h16M4 18h16",
         "globe" => "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
         _ => "",

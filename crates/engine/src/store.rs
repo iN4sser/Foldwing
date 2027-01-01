@@ -188,25 +188,30 @@ impl Store {
             Ok(Box_ { id: r.get(0)?, path: r.get(1)?, role: Role::EVERY[r.get::<_, i64>(2)? as usize & 7], validity: r.get(3)?, next: r.get(4)?, modseq: r.get::<_, i64>(5)? as u64, delta: r.get(6)?, synced: r.get(7)? })
         })
     }
-    /// Takes over the server's list of folders: path, name and role.
-    pub fn set_boxes(&self, account: i64, list: &[(String, String, Role)]) -> Res<()> {
+    /// Takes over the server's list of folders: path, name and role. Says whether something is new.
+    pub fn set_boxes(&self, account: i64, list: &[(String, String, Role)]) -> Res<bool> {
         self.whole(|| {
+            let mut new = false;
             for (path, name, role) in list {
-                self.run("INSERT INTO folders(account, path, name, role) VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO UPDATE SET name = ?3, role = ?4", params![account, path, name, *role as i64])?;
+                new |= self.run("INSERT INTO folders(account, path, name, role) VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO UPDATE SET name = ?3, role = ?4 WHERE name <> ?3 OR role <> ?4", params![account, path, name, *role as i64])? > 0;
             }
             for b in self.boxes(account)? {
                 if !list.iter().any(|l| l.0 == b.path) {
                     self.run("DELETE FROM messages WHERE sfolder = ?1", [b.id])?;
                     self.run("DELETE FROM folders WHERE id = ?1", [b.id])?;
+                    new = true;
                 }
             }
-            Ok(())
+            Ok(new)
         })
     }
     pub fn folders(&self) -> Res<Vec<Folder>> {
-        self.all("SELECT f.id, f.account, f.name, f.role, (SELECT COUNT(DISTINCT thread) FROM messages WHERE folder = f.id AND seen = 0) FROM folders f ORDER BY f.account, f.name COLLATE NOCASE", [], |r| {
+        self.all("SELECT f.id, f.account, f.name, f.role, (SELECT COUNT(DISTINCT thread) FROM messages WHERE folder = f.id AND seen = 0 AND dirty & 4 = 0 AND snooze <= CAST(strftime('%s') AS INT)) FROM folders f ORDER BY f.account, f.name COLLATE NOCASE", [], |r| {
             Ok(Folder { id: r.get(0)?, account: r.get(1)?, name: r.get(2)?, role: Role::EVERY[r.get::<_, i64>(3)? as usize & 7], unread: r.get(4)? })
         })
+    }
+    fn role(&self, folder: i64) -> Res<Role> {
+        Ok(Role::EVERY[self.one("SELECT role FROM folders WHERE id = ?1", [folder], |r| r.get::<_, i64>(0))?.unwrap_or(0) as usize & 7])
     }
     pub fn folder_of(&self, account: i64, role: Role) -> Res<Option<i64>> {
         self.one("SELECT id FROM folders WHERE account = ?1 AND role = ?2", params![account, role as i64], |r| r.get(0))
@@ -426,7 +431,9 @@ impl Store {
                     Some(f) => f,
                     None => home(Role::All)?,
                 };
-                go(to, INBOX)?
+                // From the inbox only, if something is there. The rest of the conversation may be filed elsewhere.
+                let here = self.number(&format!("SELECT COUNT(*) FROM messages WHERE thread = ?1 {INBOX}"), [t])? > 0;
+                go(to, if here { INBOX } else { LOOSE })?
             }
             Act::Trash => {
                 let to = home(Role::Trash)?;
@@ -489,7 +496,12 @@ impl Store {
             Place::Archive => w.push(format!("({} OR ({} AND NOT EXISTS (SELECT 1 FROM messages o WHERE o.thread = m.thread AND o.folder IN (SELECT id FROM folders WHERE role = 1))))", role(Role::Archive), role(Role::All))),
             Place::Junk => w.push(role(Role::Junk)),
             Place::Trash => w.push(role(Role::Trash)),
-            Place::Folder(f) => w.push(format!("m.folder = {f}")),
+            Place::Folder(f) => {
+                w.push(format!("m.folder = {f}"));
+                if self.role(*f)? == Role::Inbox {
+                    w.push(format!("m.snooze <= {now}"));
+                }
+            }
             Place::Label(l) => w.push(format!("m.id IN (SELECT message FROM labeled WHERE label = {l}) AND {bin}")),
             Place::Everywhere => w.push(bin.into()),
         }
@@ -510,8 +522,12 @@ impl Store {
             "SELECT x.thread, x.d, x.s FROM (SELECT m.thread, MAX(m.date, m.snooze * (m.snooze <= {now})) d, MAX(m.snooze) s, MAX(MAX(m.date, m.snooze * (m.snooze <= {now}))) FROM messages m WHERE {w} GROUP BY m.thread) x {group} ORDER BY x.d DESC LIMIT {PAGE} OFFSET {}",
             q.skip
         );
+        let sent = match q.place {
+            Place::Folder(f) => matches!(self.role(f)?, Role::Sent | Role::Drafts),
+            _ => q.place == Place::Sent,
+        };
         let found = self.all(&sql, params_from_iter(p), |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)))?;
-        found.into_iter().map(|(t, date, snooze)| Ok(Row { date, snoozed: (snooze > now).then_some(snooze), ..self.row(t, q.place == Place::Sent)? })).collect()
+        found.into_iter().map(|(t, date, snooze)| Ok(Row { date, snoozed: (snooze > now).then_some(snooze), ..self.row(t, sent)? })).collect()
     }
     pub fn row(&self, t: i64, sent: bool) -> Res<Row> {
         struct M(String, String, String, bool, bool, bool, bool, String, String, i64, i64, i64);
@@ -560,7 +576,11 @@ impl Store {
     }
     pub fn counts(&self, q: &Query, now: i64) -> Res<Counts> {
         let mut c = Counts::default();
-        let (w, _) = self.filter(&Query { unread: true, text: "".into(), place: Place::Inbox, ..q.clone() }, now)?;
+        let place = match q.place {
+            Place::Folder(f) if self.role(f)? == Role::Inbox => Place::Folder(f),
+            _ => Place::Inbox,
+        };
+        let (w, _) = self.filter(&Query { unread: true, text: "".into(), place, ..q.clone() }, now)?;
         let sql = format!("SELECT {}, COUNT(*) FROM (SELECT DISTINCT thread FROM messages m WHERE {w}) x GROUP BY 1", GROUP.replace("$", "x.thread"));
         for (g, n) in self.all(&sql, [], |r| Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, u32>(1)?)))? {
             c.groups[g.unwrap_or(0).clamp(0, 3) as usize] += n;

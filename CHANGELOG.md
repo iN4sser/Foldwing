@@ -1,5 +1,12 @@
 # What is new
 
+## 0.1.2
+
+- The list on the side shows the folders of your mailbox as they are at your mail service, with their own names and folders inside folders. With several accounts, each has its own folders, and "All inboxes" stays on top.
+- Foldwing no longer makes an Archive or Trash folder in a mailbox that has none.
+- Pinned, snoozed, waiting for an answer, attachments and the drafts on your computer are in the "Show" menu above the list of emails.
+- Archiving also works from other folders than the inbox.
+
 ## 0.1.1
 
 - Sign in to Gmail on Google's own page. Until Google has finished checking Foldwing, that page shows a warning, and only 100 people can sign in this way. An app password works as before.

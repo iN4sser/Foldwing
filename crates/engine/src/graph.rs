@@ -141,7 +141,7 @@ impl<'a> Graph<'a> {
         self.tell(Method::PATCH, "/mailboxSettings", json!({"automaticRepliesSetting": {"status": status, "externalAudience": "all", "internalReplyMessage": html(&w.inside), "externalReplyMessage": html(&w.outside)}})).await.map(|_| ())
     }
 
-    async fn folders(&self) -> Res<()> {
+    async fn folders(&self) -> Res<bool> {
         let mut roles = vec![];
         for (name, role) in [("inbox", Role::Inbox), ("sentitems", Role::Sent), ("drafts", Role::Drafts), ("archive", Role::Archive), ("junkemail", Role::Junk), ("deleteditems", Role::Trash)] {
             match self.get(&format!("{}/mailFolders/{name}?$select=id", self.me)).await {
@@ -157,7 +157,7 @@ impl<'a> Graph<'a> {
             for f in v["value"].as_array().into_iter().flatten() {
                 let (id, name) = (text(f, "id"), format!("{above}{}", text(f, "displayName")));
                 if f["childFolderCount"].as_i64().unwrap_or(0) > 0 {
-                    todo.push((format!("{}/mailFolders/{id}/childFolders?$top=100&$select=id,displayName,childFolderCount", self.me), format!("{name} / ")));
+                    todo.push((format!("{}/mailFolders/{id}/childFolders?$top=100&$select=id,displayName,childFolderCount", self.me), format!("{name}{NEST}")));
                 }
                 let role = roles.iter().find(|r| r.0 == id).map_or(Role::Normal, |r| r.1);
                 list.push((id, name, role));
@@ -326,8 +326,11 @@ fn time(s: &str) -> i64 {
 pub async fn keep(e: &Arc<Engine>, id: i64, hub: &Hub) -> Res<()> {
     let a = e.db().account(id)?;
     let g = Graph::new(e, &a);
-    g.folders().await?;
-    let mut everything = Instant::now();
+    // The list of folders is shown before the first emails are here.
+    if g.folders().await? {
+        e.emit(Event::Changed);
+    }
+    let (mut everything, mut first) = (Instant::now(), true);
     loop {
         hub.busy(e, true);
         g.serve(hub).await?;
@@ -335,6 +338,10 @@ pub async fn keep(e: &Arc<Engine>, id: i64, hub: &Hub) -> Res<()> {
         touched.extend(hub.looks());
         let full = hub.everything() || Instant::now() >= everything;
         let mut changed = !touched.is_empty();
+        if full && !first {
+            changed |= g.folders().await?;
+        }
+        first = false;
         let boxes = e.db().boxes(id)?;
         for b in boxes {
             if full || b.role == Role::Inbox || touched.contains(&b.id) {

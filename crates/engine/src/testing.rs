@@ -65,6 +65,12 @@ impl Mailhouse {
     pub fn deliver(&self, name: &str, raw: &str) {
         drop_in(&self.home, name, raw.replace("\r\n", "\n").as_bytes());
     }
+    /// A folder on the server, such as "Work.2026".
+    pub fn folder(&self, name: &str, folder: &str) {
+        let dir = self.home.join("mail").join(name);
+        open_dirs(&dir);
+        open_dirs(&dir.join(format!(".{folder}")));
+    }
     pub fn account(&self, name: &str) -> Account {
         let s = |port| Server { host: "127.0.0.1".into(), port, security: Security::Plain };
         let mut full = name.to_string();
@@ -85,14 +91,19 @@ fn open_up(p: &Path) {
     }
 }
 static COUNT: Mutex<u32> = Mutex::new(0);
-fn drop_in(home: &Path, name: &str, raw: &[u8]) {
+/// A mail folder that the server may write to.
+fn open_dirs(dir: &Path) {
     use std::os::unix::fs::PermissionsExt;
-    let dir = home.join("mail").join(name);
     for d in ["", "tmp", "new", "cur"] {
         let d = dir.join(d);
         let _ = std::fs::create_dir_all(&d);
         let _ = std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o777));
     }
+}
+fn drop_in(home: &Path, name: &str, raw: &[u8]) {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = home.join("mail").join(name);
+    open_dirs(&dir);
     let n = { let mut c = COUNT.lock().unwrap(); *c += 1; *c };
     let (tmp, new) = (dir.join(format!("tmp/{n}.test")), dir.join(format!("new/{:010}.{n}.test", 1_700_000_000 + n)));
     std::fs::write(&tmp, raw).unwrap();

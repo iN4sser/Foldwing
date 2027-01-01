@@ -98,9 +98,10 @@ impl Cloud {
             }
             ("GET", ["mailFolders"]) => {
                 let all = [("in", "Inbox"), ("sent", "Sent Items"), ("bin", "Deleted Items"), ("arc", "Archive"), ("own", "مشروع")];
-                let list: Vec<Value> = all.iter().map(|f| json!({"id": f.0, "displayName": f.1, "childFolderCount": 0})).collect();
+                let list: Vec<Value> = all.iter().map(|f| json!({"id": f.0, "displayName": f.1, "childFolderCount": (f.0 == "own") as u8})).collect();
                 j(json!({"value": list}))
             }
+            ("GET", ["mailFolders", "own", "childFolders"]) => j(json!({"value": [{"id": "deep", "displayName": "A / B", "childFolderCount": 0}]})),
             ("GET", ["mailFolders", f]) => match *f {
                 "inbox" => j(json!({"id": "in"})),
                 "sentitems" => j(json!({"id": "sent"})),
@@ -230,6 +231,9 @@ async fn microsoft_365() {
     d.ask::<()>(Ask::SaveSettings(Settings { microsoft_id: "test-registration".into(), ..Default::default() })).await.unwrap();
     let id: i64 = d.ask(ask).await.unwrap();
     until!(d.list(Place::Everywhere, "الميزانيه").await.len() == 1);
+    let s: Start = d.ask(Ask::Start).await.unwrap();
+    let names: Vec<_> = tree(&s.folders).into_iter().map(|b| b.path.replace(NEST, "|")).collect();
+    assert_eq!(names, ["Inbox", "Sent Items", "Archive", "Deleted Items", "مشروع", "مشروع|A / B"]);
     let t = d.list(Place::Inbox, "").await[0].id;
 
     // Faces: one's own, a colleague's, asked for only once, and never for a forged sender.

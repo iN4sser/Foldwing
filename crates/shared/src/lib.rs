@@ -167,9 +167,54 @@ impl Role {
 pub struct Folder {
     pub id: i64,
     pub account: i64,
+    /// As the server has it, with the folders above it, divided by `NEST`.
     pub name: String,
     pub role: Role,
     pub unread: u32,
+}
+pub const NEST: char = '\u{1f}';
+/// One line of the list of folders.
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct Branch {
+    /// None if the server only has folders below this name.
+    pub folder: Option<Folder>,
+    pub path: String,
+    pub depth: usize,
+    /// Others are below it.
+    pub parent: bool,
+}
+/// The folders of one account as a tree: the usual ones first, the others by name.
+pub fn tree(folders: &[Folder]) -> Vec<Branch> {
+    let mut all = std::collections::BTreeMap::<Vec<&str>, Option<&Folder>>::new();
+    for f in folders {
+        let path: Vec<&str> = f.name.split(NEST).collect();
+        for n in 1..path.len() {
+            all.entry(path[..n].to_vec()).or_default();
+        }
+        all.insert(path, Some(f));
+    }
+    let rank = |p: &[&str]| all.get(p).copied().flatten().map_or(9, |f| match f.role {
+        Role::Inbox => 0,
+        Role::Drafts => 1,
+        Role::Sent => 2,
+        Role::Archive => 3,
+        Role::All => 4,
+        Role::Junk => 5,
+        Role::Trash => 6,
+        Role::Normal => 9,
+    });
+    let mut list: Vec<_> = all.iter().map(|(p, f)| ((1..=p.len()).map(|n| (rank(&p[..n]), p[n - 1].to_lowercase(), p[n - 1])).collect::<Vec<_>>(), p, f)).collect();
+    list.sort_by(|a, b| a.0.cmp(&b.0));
+    list.iter()
+        .map(|(_, p, f)| Branch { folder: f.cloned(), path: p.join("\u{1f}"), depth: p.len() - 1, parent: all.keys().any(|k| k.len() > p.len() && k.starts_with(p)) })
+        .collect()
+}
+#[test]
+fn folders_keep_their_places() {
+    let f = |id, name: &str, role| Folder { id, name: name.into(), role, ..Default::default() };
+    let t = tree(&[f(1, "zebra", Role::Normal), f(2, "Work\u{1f}2026", Role::Normal), f(3, "Deleted Items", Role::Trash), f(4, "Inbox\u{1f}Team", Role::Normal), f(5, "Inbox", Role::Inbox), f(6, "Alpha", Role::Normal)]);
+    let t: Vec<_> = t.iter().map(|b| (b.path.rsplit(NEST).next().unwrap(), b.depth, b.parent, b.folder.as_ref().map(|f| f.id))).collect();
+    assert_eq!(t, [("Inbox", 0, true, Some(5)), ("Team", 1, false, Some(4)), ("Deleted Items", 0, false, Some(3)), ("Alpha", 0, false, Some(6)), ("Work", 0, true, None), ("2026", 1, false, Some(2)), ("zebra", 0, false, Some(1))]);
 }
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub struct Label {

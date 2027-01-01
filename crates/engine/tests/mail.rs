@@ -34,6 +34,8 @@ async fn two_computers_one_mailbox() {
     house.deliver("alice", &mail("m3", "Weekly <news@weekly.test>", "This week", 7000, &format!("List-Unsubscribe: <https://x.test/u>\n{HTML}"), "<style>body{color:red;background:url(http://t.test/a)}</style><script>alert(1)</script><p onclick='x()'>Hello <img src=\"http://t.test/open.gif\" width=\"1\" height=\"1\"><img src=\"https://t.test/big.png\"></p><a href=\"http://evil.test/login\">www.mybank.com</a>"));
     house.deliver("alice", &mail("m4", "Omar <omar@else.test>", "Lunch", 6000, "", "Shall we eat?"));
     house.deliver("alice", &mail("m5", "Omar <omar@else.test>", "Re: Lunch", 5000, "In-Reply-To: <m4@test>\n", "Today?"));
+    house.folder("alice", "Archive");
+    house.folder("alice", "Work.2026");
     let d = Desk::new(&dir.path().join("one"));
 
     // A wrong password is named as such, and a good one opens the mailbox.
@@ -45,6 +47,13 @@ async fn two_computers_one_mailbox() {
     until!(d.list(Place::Inbox, "").await.len() == 4);
     let all = d.list(Place::Inbox, "").await;
     assert_eq!(all.iter().map(|r| (r.subject.as_str(), r.count)).collect::<Vec<_>>(), [("Lunch", 2), ("This week", 1), ("Your order 1234 has shipped", 1), ("التقرير الشهري", 1)]);
+
+    // The folders are the server's own, in their places.
+    let s: Start = d.ask(Ask::Start).await.unwrap();
+    let names: Vec<_> = tree(&s.folders).into_iter().map(|b| b.path.replace(NEST, "/")).collect();
+    assert_eq!(names, ["INBOX", "Sent", "Archive", "Junk", "Trash", "Work", "Work/2026"]);
+    let inbox = s.folders.iter().find(|f| f.role == Role::Inbox).unwrap();
+    assert_eq!((d.list(Place::Folder(inbox.id), "").await.len(), inbox.unread), (4, 4));
 
     // Sorted into groups.
     let c: Counts = d.ask(Ask::Counts(Query::default())).await.unwrap();

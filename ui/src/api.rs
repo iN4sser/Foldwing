@@ -192,6 +192,15 @@ impl Ctx {
             q.skip = 0;
         });
     }
+    /// The role of the folder that is shown, if it is one of a single account.
+    pub fn role(self) -> Option<Role> {
+        let Place::Folder(f) = self.query.with(|q| q.place.clone()) else { return None };
+        self.start.with(|s| s.folders.iter().find(|x| x.id == f).map(|f| f.role))
+    }
+    /// All inboxes, or the one of an account.
+    pub fn at_inbox(self) -> bool {
+        self.query.with(|q| q.place == Place::Inbox) || self.role() == Some(Role::Inbox)
+    }
     pub fn close(self) {
         self.open.set(None);
         self.thread.set(None);
@@ -240,7 +249,7 @@ impl Ctx {
         if threads.is_empty() {
             return;
         }
-        let inbox = self.query.with_untracked(|q| q.place == Place::Inbox);
+        let inbox = untrack(|| self.at_inbox());
         let leaves = matches!(act, Act::Archive | Act::Trash | Act::Junk | Act::Move(_) | Act::Inbox | Act::Snooze(1..));
         let back = match act {
             Act::Snooze(1..) => Some(Act::Snooze(0)),

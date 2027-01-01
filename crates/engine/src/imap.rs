@@ -66,16 +66,20 @@ pub async fn keep(e: &Arc<Engine>, id: i64, hub: &Hub) -> Res<()> {
     let can = soon(s.capabilities()).await?;
     let (mv, condstore, idle, plus) = (can.has_str("MOVE"), can.has_str("CONDSTORE"), can.has_str("IDLE"), can.has_str("UIDPLUS"));
     drop(can);
-    folders(e, &a, &mut s).await?;
+    // The list of folders is shown before the first emails are here.
+    if folders(e, &a, &mut s).await? {
+        e.emit(Event::Changed);
+    }
     let mut w = Work { e, a, hub, s, mv, condstore, plus, sizes: HashMap::new() };
-    let mut everything = Instant::now();
+    let (mut everything, mut first) = (Instant::now(), true);
     loop {
         hub.busy(e, true);
         w.serve().await?;
         let mut touched = w.push().await?;
         touched.extend(hub.looks());
         let full = hub.everything() || Instant::now() >= everything;
-        let mut changed = false;
+        let mut changed = full && !first && folders(e, &w.a, &mut w.s).await?;
+        first = false;
         let boxes = e.db().boxes(id)?;
         for b in boxes {
             if full || b.role == Role::Inbox || touched.contains(&b.id) {
@@ -169,69 +173,60 @@ fn guess(name: &str) -> Role {
         _ => Role::Normal,
     }
 }
-async fn folders(e: &Engine, a: &Account, s: &mut Line) -> Res<()> {
+/// The folders as they are. Foldwing never makes one of its own.
+async fn folders(e: &Engine, a: &Account, s: &mut Line) -> Res<bool> {
     use async_imap::types::NameAttribute as N;
-    for again in [true, false] {
-        let names: Vec<_> = soon(async { s.list(Some(""), Some("*")).await?.try_collect().await }).await?;
-        let mut list: Vec<(String, String, Role)> = vec![];
-        let mut sep = "/".to_string();
-        for n in &names {
-            sep = n.delimiter().unwrap_or("/").into();
-            if n.attributes().iter().any(|x| matches!(x, N::NoSelect) || matches!(x, N::Extension(t) if t.eq_ignore_ascii_case("\\NonExistent") || t.eq_ignore_ascii_case("\\Important"))) {
-                continue;
-            }
-            let name = readable(n.name());
-            let short = name.rsplit(sep.as_str()).next().unwrap_or(&name).to_string();
-            let role = n.attributes().iter().find_map(|x| {
-                Some(match x {
-                    N::All => Role::All,
-                    N::Archive => Role::Archive,
-                    N::Drafts => Role::Drafts,
-                    N::Junk => Role::Junk,
-                    N::Sent => Role::Sent,
-                    N::Trash => Role::Trash,
-                    _ => return None,
-                })
-            });
-            // Gmail's "Starred" only repeats other emails.
-            if n.attributes().iter().any(|x| matches!(x, N::Flagged)) {
-                continue;
-            }
-            let role = if name.eq_ignore_ascii_case("INBOX") { Role::Inbox } else { role.unwrap_or(Role::Normal) };
-            let nice = name.strip_prefix(&format!("INBOX{sep}")).or(name.strip_prefix("[Gmail]/")).unwrap_or(&name).replace(&sep, " / ");
-            list.push((n.name().into(), if role == Role::Normal { nice } else { short }, role));
+    let names: Vec<_> = soon(async { s.list(Some(""), Some("*")).await?.try_collect().await }).await?;
+    let mut list: Vec<(String, String, Role)> = vec![];
+    for n in &names {
+        // Gmail's "Starred" and "Important" only repeat other emails.
+        if n.attributes().iter().any(|x| matches!(x, N::NoSelect | N::Flagged) || matches!(x, N::Extension(t) if t.eq_ignore_ascii_case("\\NonExistent") || t.eq_ignore_ascii_case("\\Important"))) {
+            continue;
         }
-        for i in 0..list.len() {
-            let r = guess(&list[i].1);
-            if list[i].2 == Role::Normal && r != Role::Normal && !list.iter().any(|l| l.2 == r) {
-                list[i].2 = r;
-            }
+        let mut name = readable(n.name());
+        if let Some(d) = n.delimiter().filter(|d| !d.is_empty()) {
+            name = name.replace(d, &NEST.to_string());
         }
-        // Each job has one folder.
-        for r in &Role::EVERY[1..] {
-            for l in list.iter_mut().filter(|l| l.2 == *r).skip(1) {
-                l.2 = Role::Normal;
-            }
+        // The one name that servers write in any case.
+        if name.split(NEST).next().is_some_and(|p| p.eq_ignore_ascii_case("INBOX")) {
+            name.replace_range(..5, "INBOX");
         }
-        let has = |r: Role| list.iter().any(|l| l.2 == r);
-        let prefix = if list.iter().any(|l| l.0.starts_with(&format!("INBOX{sep}"))) { format!("INBOX{sep}") } else { String::new() };
-        let mut need = vec![];
-        if !has(Role::Archive) && !has(Role::All) {
-            need.push("Archive");
-        }
-        if !has(Role::Trash) {
-            need.push("Trash");
-        }
-        if need.is_empty() || !again {
-            return e.db().set_boxes(a.id, &list);
-        }
-        for n in need {
-            if soon(s.create(format!("{prefix}{n}"))).await.is_ok() {
-                let _ = soon(s.subscribe(format!("{prefix}{n}"))).await;
-            }
+        let role = n.attributes().iter().find_map(|x| {
+            Some(match x {
+                N::All => Role::All,
+                N::Archive => Role::Archive,
+                N::Drafts => Role::Drafts,
+                N::Junk => Role::Junk,
+                N::Sent => Role::Sent,
+                N::Trash => Role::Trash,
+                _ => return None,
+            })
+        });
+        let role = if name == "INBOX" { Role::Inbox } else { role.unwrap_or(Role::Normal) };
+        list.push((n.name().into(), name, role));
+    }
+    // Some servers keep everything below the inbox, and Gmail its own folders below "[Gmail]". Nobody means that as a place.
+    let inside = |n: &str| n.split_once(NEST).filter(|p| p.0 == "INBOX").map(|p| p.1.to_string());
+    let below = list.iter().all(|l| l.2 == Role::Inbox || inside(&l.1).is_some());
+    for l in &mut list {
+        let gmail = l.1.split_once(NEST).filter(|p| matches!(p.0, "[Gmail]" | "[Google Mail]")).map(|p| p.1.to_string());
+        if let Some(n) = gmail.or(inside(&l.1).filter(|_| below)) {
+            l.1 = n;
         }
     }
-    Ok(())
+    for i in 0..list.len() {
+        let r = guess(&inside(&list[i].1).unwrap_or(list[i].1.clone()));
+        if list[i].2 == Role::Normal && r != Role::Normal && !list.iter().any(|l| l.2 == r) {
+            list[i].2 = r;
+        }
+    }
+    // Each job has one folder.
+    for r in &Role::EVERY[1..] {
+        for l in list.iter_mut().filter(|l| l.2 == *r).skip(1) {
+            l.2 = Role::Normal;
+        }
+    }
+    e.db().set_boxes(a.id, &list)
 }
 /// A label as a keyword that every server accepts.
 fn keyword(name: &str) -> String {

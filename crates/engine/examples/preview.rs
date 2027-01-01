@@ -35,6 +35,11 @@ mod linux {
         for m in MAILS.split("\n=====\n") {
             fill(m, if m.contains("Box: work") { "layla.work" } else { "layla" });
         }
+        for f in ["Drafts", "Archive", "Work.2026.Invoices", "Work.2025", "رحلات", "Recipes"] {
+            house.folder("layla", &encoded(f));
+        }
+        house.folder("layla.work", "Drafts");
+        house.folder("layla.work", "Team");
         let d = Arc::new(Desk::new(&dir.join("desk")));
         if std::env::args().nth(1).as_deref() != Some("empty") {
             for (name, profile) in [("layla", 1), ("layla.work", 2)] {
@@ -53,6 +58,10 @@ mod linux {
         })
         .await
         .unwrap();
+    }
+    /// Folder names on the disk of the mail server.
+    fn encoded(name: &str) -> String {
+        if name.is_ascii() { name.into() } else { "&BjEGLQZEBicGKg-".into() }
     }
     fn serve(c: TcpStream, d: &Desk, rt: &tokio::runtime::Handle) {
         let mut w = c.try_clone().unwrap();

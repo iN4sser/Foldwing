@@ -15,7 +15,7 @@ pub fn title(c: Ctx, p: &Place) -> String {
         Place::Junk => JUNK,
         Place::Trash => TRASH,
         Place::Everywhere => SEARCH,
-        Place::Folder(f) => return c.start.with(|s| s.folders.iter().find(|x| x.id == *f).map(|f| f.name.clone()).unwrap_or_default()),
+        Place::Folder(f) => return c.start.with(|s| s.folders.iter().find(|x| x.id == *f).map(|f| crate::read::leaf(c, &f.name)).unwrap_or_default()),
         Place::Label(l) => return c.start.with(|s| s.labels.iter().find(|x| x.id == *l).map(|l| l.name.clone()).unwrap_or_default()),
     };
     c.t(t).into()
@@ -24,12 +24,15 @@ pub fn title(c: Ctx, p: &Place) -> String {
 pub fn effective(c: Ctx) -> Query {
     let mut q = c.query.get();
     if !q.text.trim().is_empty() {
-        if q.place == Place::Inbox {
+        if c.at_inbox() {
+            if let Place::Folder(f) = q.place {
+                q.account = c.start.with(|s| s.folders.iter().find(|x| x.id == f).map(|f| f.account));
+            }
             q.place = Place::Everywhere;
         }
         q.group = None;
     }
-    if q.place != Place::Inbox || !c.start.with(|s| s.settings.focus) {
+    if !c.at_inbox() || !c.start.with(|s| s.settings.focus) {
         q.group = None;
     }
     q
@@ -98,7 +101,7 @@ pub fn List() -> impl IntoView {
         }
     };
     let searching = move || c.query.with(|q| !q.text.trim().is_empty());
-    let grouped = move || c.query.with(|q| q.place == Place::Inbox) && !searching() && c.start.with(|s| s.settings.focus);
+    let grouped = move || c.at_inbox() && !searching() && c.start.with(|s| s.settings.focus);
     view! {
         <section class="list" class:compact=move || c.start.with(|s| s.settings.compact)>
             <div class="find">
@@ -114,6 +117,14 @@ pub fn List() -> impl IntoView {
                 <div class="bar">
                     <h1>{move || c.query.with(|q| title(c, &q.place))}</h1>
                     <button class="pill" class:on=move || c.query.with(|q| q.unread) aria-pressed=move || c.query.with(|q| q.unread).to_string() on:click=move |_| c.query.update(|q| q.unread = !q.unread)>{move || c.t(UNREAD_ONLY)}</button>
+                    <Menu icon="filter" label=VIEWS>
+                        {[(Place::Pinned, "pin"), (Place::Snoozed, "clock"), (Place::FollowUp, "wait")].map(|(p, icon)| { let (a, b) = (p.clone(), p.clone()); view! {
+                            <button class="choice" class:on=move || c.query.with(|q| q.place == a) on:click=move |_| { let p = p.clone(); c.visit(|q| { q.place = p; q.group = None; q.text.clear(); q.unread = false }) }><Icon name=icon/><span>{title(c, &b)}</span>
+                                {move || { let n = c.counts.with(|n| match b { Place::Snoozed => n.snoozed, Place::FollowUp => n.follow, _ => 0 }); (n > 0).then(|| view! { <em>{n}</em> }) }}</button>
+                        } })}
+                        <button class="choice" on:click=move |_| c.go(Page::Files)><Icon name="clip"/><span>{move || c.t(FILES)}</span></button>
+                        <button class="choice" on:click=move |_| c.go(Page::Drafts)><Icon name="draft"/><span>{move || c.t(DRAFTS_HERE)}</span>{move || { let n = c.counts.with(|n| n.drafts); (n > 0).then(|| view! { <em>{n}</em> }) }}</button>
+                    </Menu>
                 </div>
             </Show>
             <Show when=grouped>
@@ -126,6 +137,9 @@ pub fn List() -> impl IntoView {
                     }).collect_view()}
                 </div>
             </Show>
+            <Show when=move || c.role() == Some(Role::Drafts) && c.counts.with(|n| n.drafts > 0)>
+                <button class="here" on:click=move |_| c.go(Page::Drafts)><Icon name="draft"/><span>{move || c.t(DRAFTS_HERE)}</span><em>{move || c.counts.with(|n| n.drafts)}</em></button>
+            </Show>
             <div class="rows" on:scroll=scroll>
                 <For each=move || c.rows.get() key=|r| r.clone() let:r><Line r/></For>
                 <Show when=move || c.loaded.get() && c.rows.with(|r| r.is_empty())>
@@ -133,7 +147,7 @@ pub fn List() -> impl IntoView {
                         <Mark/>
                         {move || if searching() {
                             view! { <b>{c.fill(NOT_FOUND, &c.query.with(|q| q.text.clone()))}</b><small>{c.t(SEARCH_TIPS)}</small> }.into_any()
-                        } else if c.query.with(|q| q.place == Place::Inbox) {
+                        } else if c.at_inbox() {
                             view! { <b>{c.t(EMPTY_INBOX)}</b><small>{c.t(EMPTY_INBOX_MORE)}</small> }.into_any()
                         } else {
                             view! { <b>{c.t(EMPTY)}</b> }.into_any()
