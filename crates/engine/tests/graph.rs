@@ -218,7 +218,8 @@ async fn microsoft_365() {
         });
     });
     let ask = Ask::AddSignIn { kind: Kind::Microsoft, email: "alice@firm.test".into(), profile: 2 };
-    assert_eq!(d.ask::<i64>(ask.clone()).await, Err("no-registration".into()));
+    assert_eq!(d.ask::<Start>(Ask::Start).await.unwrap().signin, [false, true]);
+    assert_eq!(d.ask::<i64>(Ask::AddSignIn { kind: Kind::Google, email: "a@gmail.com".into(), profile: 1 }).await, Err("no-registration".into()));
     d.ask::<()>(Ask::SaveSettings(Settings { microsoft_id: "test-registration".into(), ..Default::default() })).await.unwrap();
     let id: i64 = d.ask(ask).await.unwrap();
     until!(d.list(Place::Everywhere, "الميزانيه").await.len() == 1);

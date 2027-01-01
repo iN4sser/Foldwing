@@ -14,6 +14,8 @@ An IT team can use its own registration without changing the app: Settings, Acco
 4. Under API permissions add these delegated permissions of Microsoft Graph: `offline_access`, `User.Read`, `User.ReadBasic.All`, `Mail.ReadWrite`, `Mail.Send`, `Mail.ReadWrite.Shared`, `Mail.Send.Shared`, `MailboxSettings.ReadWrite`.
 5. Copy the "Application (client) ID" into `MICROSOFT` in `crates/engine/src/signin.rs`.
 
+Foldwing is registered since January 2027 and its ID is in the app, so these steps are only for a registration of your own. Microsoft has not verified its publisher, so work and school accounts usually need their administrator's approval.
+
 Many companies let only an administrator allow a new app. Their people then see Microsoft's own page about it, and the administrator can allow Foldwing for everyone.
 
 ## Google (Gmail and Google Workspace)

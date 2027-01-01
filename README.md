@@ -34,7 +34,7 @@ The warnings appear because the files are not signed with a paid certificate.
 ## Good to know
 
 - Gmail, iCloud and Yahoo ask for an app password. Foldwing opens the right page for you.
-- Outlook and Microsoft 365 need a [sign-in registration](docs/sign-in.md).
+- With Microsoft 365, your company's administrator may have to [allow Foldwing](docs/sign-in.md) first.
 - Emails to be sent later, and reminders, need Foldwing to be open. It can stay beside the clock while its window is closed.
 - Snoozed emails and drafts stay on this computer. Read, pinned, moved and deleted emails follow you everywhere.
 - Older company Exchange servers work only if they offer IMAP.
