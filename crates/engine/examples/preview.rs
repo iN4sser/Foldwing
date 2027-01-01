@@ -18,7 +18,7 @@ mod linux {
     use std::net::{TcpListener, TcpStream};
     use std::sync::Arc;
 
-    const SHIM: &str = r#"<script>window.__TAURI__={core:{invoke:async(c,a)=>{const r=await fetch('/call/'+c,{method:'POST',body:JSON.stringify(a)});const j=await r.json();if(r.ok)return j;throw j},convertFileSrc:(p,s)=>'/'+s+'/'+p},event:{listen:async(n,f)=>{const s=window.__s||(window.__s=new EventSource('/events'));s.addEventListener(n,e=>f({payload:JSON.parse(e.data)}))}}}</script>"#;
+    const SHIM: &str = r#"<script>window.__TAURI__={core:{invoke:async(c,a)=>{const r=await fetch('/call/'+c,{method:'POST',body:JSON.stringify(a)});if(r.headers.get('content-type')=='application/octet-stream')return r.arrayBuffer();const j=await r.json();if(r.ok)return j;throw j},convertFileSrc:(p,s)=>'/'+s+'/'+p},event:{listen:async(n,f)=>{const s=window.__s||(window.__s=new EventSource('/events'));s.addEventListener(n,e=>f({payload:JSON.parse(e.data)}))}}}</script>"#;
     const MAILS: &str = include_str!("mails.txt");
 
     pub async fn run() {
@@ -92,6 +92,12 @@ mod linux {
         }
         if let Some(cmd) = path.strip_prefix("/call/") {
             let v: Value = serde_json::from_slice(&body).unwrap_or_default();
+            if cmd == "language" {
+                return match d.e.language(v["pair"].as_str().unwrap(), v["part"].as_str().unwrap()) {
+                    Ok(b) => say(200, "application/octet-stream", &b),
+                    Err(e) => say(500, "application/json", json!(e).to_string().as_bytes()),
+                };
+            }
             let r = match cmd {
                 "ask" => match serde_json::from_value::<Ask>(v["ask"].clone()) {
                     Ok(a) => rt.block_on(d.e.ask(a)),

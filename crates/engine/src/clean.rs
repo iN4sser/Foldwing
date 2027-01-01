@@ -137,6 +137,29 @@ pub fn plain(text: &str) -> String {
     let linked = re!(r"https?://[^\s<>]*[^\s<>.,;:!?)\]}]").replace_all(&safe, r#"<a href="$0">$0</a>"#);
     linked.lines().map(|l| if l.trim().is_empty() { "<div><br></div>".to_string() } else { format!("<div dir=\"auto\">{l}</div>") }).collect()
 }
+/// A plain email for reading. Lines that were only broken for their length stay one paragraph, which translating needs.
+pub fn lines(text: &str) -> String {
+    let long = re!(r#"(?:[^<>]|<a [^>]*>|</a>){55,}</div><div dir="auto">"#);
+    let (html, mut out, mut at) = (plain(text), String::new(), 0);
+    while let Some(m) = long.find_at(&html, at) {
+        let end = m.end() - r#"</div><div dir="auto">"#.len();
+        let goes_on = html[m.end()..].starts_with(char::is_alphanumeric) && !html[..end].ends_with(['.', '!', '?', ':', ';', '؟']);
+        out.push_str(&html[at..end]);
+        // The next line may be a long one as well, so its beginning is looked at again.
+        out.push_str(if goes_on { "<br>" } else { "</div>" });
+        at = m.end() - if goes_on { 0 } else { r#"<div dir="auto">"#.len() };
+    }
+    out + &html[at..]
+}
+#[test]
+fn broken_lines_stay_together() {
+    let long = "This line is long enough that a mail program has broken it in";
+    let d = |s: &str| format!("<div dir=\"auto\">{s}</div>");
+    assert_eq!(lines(&format!("{long}\nthe middle.\nOmar")), d(&format!("{long}<br>the middle.")) + &d("Omar"));
+    assert_eq!(lines(&format!("{long}.\nNext\n\nEnd")), d(&format!("{long}.")) + &d("Next") + "<div><br></div>" + &d("End"));
+    assert_eq!(lines(&format!("{long}\n{long}\nthe middle.")), d(&format!("{long}<br>{long}<br>the middle.")));
+    assert_eq!(lines("Hi\nOmar"), plain("Hi\nOmar"));
+}
 /// An email as the quote below an answer. Its own pictures travel along, trackers do not.
 pub fn quote(raw: &[u8]) -> String {
     use base64::engine::general_purpose::STANDARD;

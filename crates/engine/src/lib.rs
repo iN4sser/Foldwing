@@ -3,6 +3,7 @@ mod clean;
 mod discover;
 mod graph;
 mod imap;
+mod learn;
 pub mod letter;
 pub mod net;
 mod send;
@@ -17,7 +18,7 @@ use foldwing_shared::*;
 use letter::Mail;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -108,8 +109,10 @@ pub struct Engine {
     /// Two renewals at the same time could make each other invalid.
     renewing: tokio::sync::Mutex<()>,
     cancel: Notify,
+    learning: tokio::sync::Mutex<()>,
     locale: String,
     version: String,
+    home: PathBuf,
 }
 impl Engine {
     /// Opens the mail in `home` and starts looking after all accounts. Needs a Tokio runtime around it.
@@ -137,8 +140,10 @@ impl Engine {
             tokens: Default::default(),
             renewing: Default::default(),
             cancel: Notify::new(),
+            learning: Default::default(),
             locale,
             version,
+            home: home.to_path_buf(),
         });
         let all = e.db().accounts()?;
         for a in all {
@@ -429,12 +434,13 @@ impl Engine {
                 Some(raw) => {
                     let m = Mail::read(&raw);
                     l.ready = true;
+                    l.lang = learn::spoken(&format!("{} {}", m.text, m.subject));
                     match &m.html {
                         Some(h) => {
                             let c = clean::incoming(h, id, images, base);
                             (l.html, l.css, l.paper, l.trackers, l.hidden) = (c.html, c.css, c.paper, c.trackers, c.hidden);
                         }
-                        None => l.html = clean::plain(&m.text),
+                        None => l.html = clean::lines(&m.text),
                     }
                     l.files = db.files_of(id)?;
                     if !mine {
@@ -483,6 +489,10 @@ impl Engine {
         web.or(all.iter().find(|u| u.starts_with("http://"))).map(|u| u.to_string()).ok_or("unknown".into())
     }
     /// A picture inside an email. `path` is what `clean` wrote after the base.
+    /// One file of a language, for the translator in the interface.
+    pub fn language(&self, pair: &str, part: &str) -> Res<Vec<u8>> {
+        learn::read(&self.home, pair, part)
+    }
     pub async fn picture(&self, path: &str) -> Res<(String, Vec<u8>)> {
         use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD as B64};
         let plain = |s: &str| B64.decode(s).ok().and_then(|b| String::from_utf8(b).ok()).ok_or("no-file".to_string());
@@ -684,6 +694,13 @@ impl Engine {
                 let raw = self.db().raw_of(id)?.ok_or("offline")?;
                 say(clean::quote(&raw))
             }
+            Ask::Languages(pairs) => say(learn::to_get(&self.home, &pairs)),
+            Ask::Learn(pairs) => {
+                let _one = self.learning.lock().await;
+                say(learn::get(&self.home, &pairs, |p| self.emit(Event::Learning(p))).await?)
+            }
+            Ask::Learned => say(learn::held(&self.home)),
+            Ask::Forget => say(learn::forget(&self.home)?),
             Ask::SyncNow => {
                 self.wake_all();
                 say(())

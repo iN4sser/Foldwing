@@ -23,6 +23,8 @@ pub struct Settings {
     pub images: bool,
     /// In the dark theme, emails with light colors of their own are shown dark as well.
     pub dark_mail: bool,
+    /// The language emails were last translated into. Empty means the language of the app.
+    pub translate_to: String,
     /// Sort the inbox into people, newsletters, receipts and notices.
     pub focus: bool,
     /// Seconds to take a sent email back.
@@ -49,6 +51,7 @@ impl Default for Settings {
             compact: false,
             images: false,
             dark_mail: true,
+            translate_to: "".into(),
             focus: true,
             undo: 10,
             keep: 365,
@@ -285,6 +288,8 @@ pub struct Letter {
     pub css: String,
     /// The email brings its own colors, so it needs white paper.
     pub paper: bool,
+    /// The language it is written in, such as "fr". Empty if it is none the app can translate.
+    pub lang: String,
     pub files: Vec<FileInfo>,
     pub trackers: u32,
     /// Pictures on the internet that are not shown.
@@ -438,6 +443,8 @@ pub enum Event {
     NotSent(i64, String),
     Notify(Note),
     Progress(f32),
+    /// How much of a language has arrived.
+    Learning(f32),
 }
 
 /// Everything the interface can ask for. The answer is named behind each line.
@@ -483,5 +490,11 @@ pub enum Ask {
     SetAway { account: i64, away: Away },                    // ()
     /// The text of an email, ready to be quoted below an answer.
     Quote(i64),                                              // String
+    /// Bytes still to download for translating with these pairs, such as "fr-en".
+    Languages(Vec<String>),                                  // u64
+    Learn(Vec<String>),                                      // ()
+    /// Bytes the downloaded languages take.
+    Learned,                                                 // u64
+    Forget,                                                  // ()
     SyncNow,                                                 // ()
 }

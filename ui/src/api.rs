@@ -23,6 +23,11 @@ pub async fn call<T: DeserializeOwned>(cmd: &str, args: impl Serialize) -> Resul
         "unknown".into()
     })
 }
+/// Calls a command that answers with a file.
+pub async fn raw(cmd: &str, args: impl Serialize) -> Result<JsValue, String> {
+    let args = args.serialize(&serde_wasm_bindgen::Serializer::json_compatible()).map_err(|_| "unknown")?;
+    invoke(cmd, args).await.map_err(|e| e.as_string().unwrap_or("unknown".into()))
+}
 /// Asks the engine.
 pub async fn ask<T: DeserializeOwned>(ask: Ask) -> Result<T, String> {
     call("ask", serde_json::json!({ "ask": ask })).await
@@ -107,6 +112,8 @@ pub struct Ctx {
     /// The system itself is dark.
     pub night: RwSignal<bool>,
     pub printing: RwSignal<bool>,
+    /// How much of a language has arrived.
+    pub learning: RwSignal<Option<f32>>,
 }
 pub fn ctx() -> Ctx {
     expect_context()

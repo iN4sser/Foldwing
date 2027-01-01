@@ -6,6 +6,7 @@ mod parts;
 mod read;
 mod settings;
 mod setup;
+mod translate;
 mod write;
 
 use api::*;
@@ -86,6 +87,7 @@ fn Root() -> impl IntoView {
         changed: RwSignal::default(),
         night: RwSignal::default(),
         printing: RwSignal::default(),
+        learning: RwSignal::default(),
     };
     provide_context(c);
     let ready = RwSignal::new(false);
@@ -112,6 +114,7 @@ fn Root() -> impl IntoView {
             let l = c.lang.get_untracked();
             c.show(Toast { bad: true, text: format!("{}. {}", NOT_SENT.get(l), error(&code, l)), back: None }, 12000);
         }
+        Event::Learning(p) => c.learning.set(Some(p)),
         Event::Progress(p) => c.progress.set((p < 1.).then_some(p)),
         Event::Sent(_) | Event::Notify(_) => {}
     });

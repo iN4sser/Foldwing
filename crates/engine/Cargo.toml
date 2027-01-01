@@ -31,6 +31,8 @@ regex = "1"
 idna = "1"
 log = "0.4"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+whatlang = "0.18"
+flate2 = "1"
 
 [dev-dependencies]
 tempfile = "3"

@@ -25,6 +25,7 @@ The warnings appear because the files are not signed with a paid certificate.
 - **Nothing forgotten:** snooze an email, or be reminded when nobody has answered yours.
 - **Calm writing:** take a sent email back, send it later, keep templates and a signature for each address.
 - **Files in one place:** every attachment you ever got, with search.
+- **Translate:** read an email in any of the seven languages. It is translated on your computer and sent nowhere; each language is downloaded once.
 - **Privacy:** trackers are removed, pictures wait for your yes, and links that pretend to lead elsewhere are pointed out.
 - **Microsoft 365:** shared mailboxes, the company address book and automatic replies.
 - **Seven languages:** English, Arabic (right to left), Spanish, Portuguese, French, German and Italian.

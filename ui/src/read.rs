@@ -1,5 +1,5 @@
 //! An open conversation.
-use crate::{api::*, list::Labels, parts::*};
+use crate::{api::*, list::Labels, parts::*, translate::{self, Speech, Turned}};
 use foldwing_shared::{text::*, tint::{Ground, Rgb}, *};
 use leptos::prelude::*;
 use wasm_bindgen::{JsCast, prelude::*};
@@ -195,6 +195,7 @@ fn One(l: Letter, open: bool) -> impl IntoView {
     let open = RwSignal::new(open);
     let doubt: RwSignal<Option<Doubt>> = RwSignal::new(None);
     let original = RwSignal::new(false);
+    let turned: RwSignal<Option<Turned>> = RwSignal::new(translate::known(l.id));
     let l = StoredValue::new(l);
     let who = |v: &[Person]| v.iter().map(|p| p.show().to_string()).collect::<Vec<_>>().join(", ");
     let (from, to, cc, id, trackers, hidden) = l.with_value(|l| (l.from.clone(), who(&l.to), who(&l.cc), l.id, l.trackers, l.hidden));
@@ -218,10 +219,16 @@ fn One(l: Letter, open: bool) -> impl IntoView {
                 <Show when=move || { hidden > 0 }>
                     <p class="note"><Icon name="picture"/><span>{move || c.t(PICTURES_HIDDEN)}</span><button on:click=move |_| { c.images.set(true); spawn(c.reread(false)) }>{move || c.t(SHOW_PICTURES)}</button></p>
                 </Show>
-                {if l.with_value(|l| l.ready) { view! { <Paper l doubt original/> }.into_any() } else { view! { <p class="wait" dir="auto"><i class="spin"></i>{move || c.t(GETTING_TEXT)}</p> }.into_any() }}
+                {if l.with_value(|l| l.ready) { view! {
+                    <div class="views">
+                        <Speech l turned/>
+                        <Show when=move || l.with_value(|l| l.paper) && c.dark_mail()><button class="quiet" on:click=move |_| original.update(|o| *o = !*o)>{move || c.t(if original.get() { DARK_COLORS } else { ORIGINAL_COLORS })}</button></Show>
+                    </div>
+                    {move || turned.get().filter(|t| !t.texts[0].is_empty()).map(|t| view! { <p class="turned" dir="auto"><b>{t.texts[0].clone()}</b></p> })}
+                    <Paper l doubt original turned/>
+                }.into_any() } else { view! { <p class="wait" dir="auto"><i class="spin"></i>{move || c.t(GETTING_TEXT)}</p> }.into_any() }}
                 <div class="files">{l.with_value(|l| l.files.clone()).into_iter().map(|f| view! { <File f/> }).collect_view()}</div>
                 <div class="foot">
-                    <Show when=move || l.with_value(|l| l.paper && l.ready) && c.dark_mail()><button class="quiet" on:click=move |_| original.update(|o| *o = !*o)>{move || c.t(if original.get() { DARK_COLORS } else { ORIGINAL_COLORS })}</button></Show>
                     <Show when=move || { trackers > 0 }><span class="tag"><Icon name="shield"/>{move || c.fill(TRACKERS, &trackers.to_string())}</span></Show>
                     <Show when=move || l.with_value(|l| l.unsubscribe)>
                         <button class="quiet" on:click=move |_| spawn(async move {
@@ -250,7 +257,7 @@ fn One(l: Letter, open: bool) -> impl IntoView {
 const PAPER: &str = ":host{display:block;contain:content;overflow:auto hidden}.letter{font:400 15px/1.6 Readex,system-ui,sans-serif;overflow-wrap:anywhere;color:inherit;min-width:0}.letter img{max-width:100%;height:auto}.letter a{color:var(--link)}.letter table{max-width:100%}.letter pre{white-space:pre-wrap}.letter p:first-child{margin-top:0}.folded>.gmail_quote,.folded blockquote,.folded .moz-cite-prefix,.folded .yahoo_quoted{display:none!important}.letter blockquote{margin:8px 0;padding-inline-start:12px;border-inline-start:2px solid color-mix(in srgb,currentColor 25%,transparent)}";
 /// The email itself, in a room of its own: its styles cannot get out, and scripts were removed before.
 #[component]
-fn Paper(l: StoredValue<Letter>, doubt: RwSignal<Option<Doubt>>, original: RwSignal<bool>) -> impl IntoView {
+fn Paper(l: StoredValue<Letter>, doubt: RwSignal<Option<Doubt>>, original: RwSignal<bool>, turned: RwSignal<Option<Turned>>) -> impl IntoView {
     let c = ctx();
     let place = NodeRef::<leptos::html::Div>::new();
     let quoted = l.with_value(|l| l.html.contains("gmail_quote") || l.html.contains("<blockquote") || l.html.contains("yahoo_quoted"));
@@ -305,7 +312,9 @@ fn Paper(l: StoredValue<Letter>, doubt: RwSignal<Option<Doubt>>, original: RwSig
         body.with_value(|b| {
             let Some(b) = b else { return };
             l.with_value(|l| b.set_inner_html(&l.html));
+            let _ = b.set_attribute("dir", "auto");
             let _ = el.class_list().toggle_with_force("white", l.with_value(|l| l.paper));
+            turned.with(|t| if let Some(t) = t { t.put(b) });
             if dark {
                 darken(b);
                 let _ = el.class_list().remove_1("white");

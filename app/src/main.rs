@@ -22,6 +22,11 @@ struct Waiting(Mutex<Option<Vec<Draft>>>);
 async fn ask(core: State<'_, Core>, ask: Ask) -> Result<Value, String> {
     core.ask(ask).await
 }
+/// The files are large, so they travel as they are and not as text.
+#[tauri::command]
+async fn language(core: State<'_, Core>, pair: String, part: String) -> Result<tauri::ipc::Response, String> {
+    core.language(&pair, &part).map(tauri::ipc::Response::new)
+}
 #[tauri::command]
 fn ready(app: AppHandle, waiting: State<Waiting>) {
     for d in waiting.0.lock().unwrap().take().unwrap_or_default() {
@@ -287,7 +292,7 @@ fn main() {
         .plugin(tauri::plugin::Builder::<tauri::Wry>::new("stay").on_navigation(|_, u| u.scheme() == "tauri" || u.host_str() == Some("tauri.localhost") || cfg!(debug_assertions) && u.host_str() == Some("localhost")).build())
         .manage(update::Found::default())
         .manage(Waiting(Mutex::new(Some(vec![]))))
-        .invoke_handler(tauri::generate_handler![ask, ready, try_notification, dress, open_link, open_file, save_file, pick_files, update::look_for_update, update::fetch_update, update::install_update])
+        .invoke_handler(tauri::generate_handler![ask, language, ready, try_notification, dress, open_link, open_file, save_file, pick_files, update::look_for_update, update::fetch_update, update::install_update])
         .register_asynchronous_uri_scheme_protocol("letter", |ctx, req, answer| {
             let core = ctx.app_handle().state::<Core>().inner().clone();
             let path = req.uri().path().to_string();
