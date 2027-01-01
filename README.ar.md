@@ -2,7 +2,7 @@
 
 <p align="center"><img src="app/icons/icon.svg" width="112" alt=""></p>
 <h1 align="center">Foldwing</h1>
-<p align="center">تطبيق بريد هادئ لأنظمة ويندوز وماك ولينكس<br><a href="https://in4sser.github.io/Foldwing/?lang=ar">الموقع</a> · <a href="README.md">English</a></p>
+<p align="center">تطبيق بريد هادئ لأنظمة ويندوز وماك ولينكس<br><a href="https://in4sser.github.io/Foldwing/?lang=ar">الموقع</a> · <a href="README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a></p>
 
 ![الوارد في Foldwing](docs/arabic.png)
 
@@ -51,6 +51,7 @@
 - مع Microsoft 365، قد يلزم أن يسمح مسؤول شركتك [بتطبيق Foldwing](docs/sign-in.md) أولًا.
 - يحتاج الإرسال لاحقًا والتذكير إلى أن يكون Foldwing مفتوحًا، ويمكنه البقاء بجانب الساعة بعد إغلاق نافذته.
 - تبقى المسودات والرسائل المؤجلة على هذا الجهاز، أما المقروءة والمثبّتة والمنقولة والمحذوفة فتتبعك في كل مكان.
+- لا تعمل خوادم Exchange القديمة لدى الشركات إلا إذا كانت تدعم IMAP.
 
 ## أين كلمات مرورك
 
