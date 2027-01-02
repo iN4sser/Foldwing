@@ -41,7 +41,7 @@ Die Warnungen erscheinen, weil die Dateien nicht mit einem bezahlten Zertifikat 
 - **Ruhe** in der Nacht, in Besprechungen oder im Vollbild, außer bei den Menschen, die du auswählst.
 - **Privat:** Deine E-Mails gehen nur zwischen deinem Browser und deinem Mail-Dienst hin und her. Lies die [Datenschutzerklärung](https://in4sser.github.io/Foldwing/privacy.html?lang=de).
 
-Sie ist kostenlos und kommt bald in den Chrome Web Store und zu den Firefox-Add-ons. Ihr Code gehört nicht zu diesem Repository.
+Sie ist kostenlos. **[Füge sie aus dem Chrome Web Store hinzu](https://chromewebstore.google.com/detail/mboodmndcbakhdjokfpgcfckabcadajb)**. Bald kommt sie auch zu den Firefox-Add-ons. Ihr Code gehört nicht zu diesem Repository.
 
 ![Das kleine Fenster der Erweiterung](docs/extension.png)
 

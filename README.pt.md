@@ -41,7 +41,7 @@ Os avisos aparecem porque os arquivos não são assinados com um certificado pag
 - **Silêncio** à noite, em reuniões ou em tela cheia, exceto para as pessoas que você escolher.
 - **Privada:** seu e-mail viaja apenas entre o seu navegador e o seu serviço de e-mail. Leia a [política de privacidade](https://in4sser.github.io/Foldwing/privacy.html?lang=pt).
 
-É grátis, e chega em breve à Chrome Web Store e aos complementos do Firefox. O código dela não faz parte deste repositório.
+É grátis. **[Adicione pela Chrome Web Store](https://chromewebstore.google.com/detail/mboodmndcbakhdjokfpgcfckabcadajb)**. Chega em breve aos complementos do Firefox. O código dela não faz parte deste repositório.
 
 ![A janela pequena da extensão](docs/extension.png)
 

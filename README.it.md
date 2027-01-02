@@ -41,7 +41,7 @@ Gli avvisi compaiono perché i file non sono firmati con un certificato a pagame
 - **Silenzio** di notte, nelle riunioni o a schermo intero, tranne per le persone che scegli.
 - **Privata:** le tue email viaggiano solo tra il tuo browser e il tuo servizio di posta. Leggi l'[informativa sulla privacy](https://in4sser.github.io/Foldwing/privacy.html?lang=it).
 
-È gratuita, e arriverà presto sul Chrome Web Store e tra i componenti aggiuntivi di Firefox. Il suo codice non fa parte di questo repository.
+È gratuita. **[Aggiungila dal Chrome Web Store](https://chromewebstore.google.com/detail/mboodmndcbakhdjokfpgcfckabcadajb)**. Arriverà presto tra i componenti aggiuntivi di Firefox. Il suo codice non fa parte di questo repository.
 
 ![La piccola finestra dell'estensione](docs/extension.png)
 

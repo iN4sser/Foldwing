@@ -41,7 +41,7 @@ Ces avertissements apparaissent car les fichiers ne sont pas signés avec un cer
 - **Silencieuse** la nuit, en réunion ou en plein écran, sauf pour les personnes que vous choisissez.
 - **Privée :** vos e-mails ne circulent qu'entre votre navigateur et votre service de messagerie. Lisez la [politique de confidentialité](https://in4sser.github.io/Foldwing/privacy.html?lang=fr).
 
-Elle est gratuite, et arrive bientôt sur le Chrome Web Store et dans les modules Firefox. Son code ne fait pas partie de ce dépôt.
+Elle est gratuite. **[Ajoutez-la depuis le Chrome Web Store](https://chromewebstore.google.com/detail/mboodmndcbakhdjokfpgcfckabcadajb)**. Elle arrive bientôt dans les modules Firefox. Son code ne fait pas partie de ce dépôt.
 
 ![La petite fenêtre de l'extension](docs/extension.png)
 

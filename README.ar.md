@@ -41,7 +41,7 @@
 - **هدوء** في الليل وأثناء الاجتماعات وفي وضع ملء الشاشة، إلا لمن تختارهم.
 - **خصوصية:** ينتقل بريدك بين متصفحك وخدمة بريدك فقط. اقرأ [سياسة الخصوصية](https://in4sser.github.io/Foldwing/privacy.html?lang=ar).
 
-وهي مجانية، وقريبًا في متجر Chrome الإلكتروني وإضافات Firefox. وشيفرتها ليست ضمن هذا المستودع.
+وهي مجانية. **[أضفها من متجر Chrome الإلكتروني](https://chromewebstore.google.com/detail/mboodmndcbakhdjokfpgcfckabcadajb)**، وقريبًا في إضافات Firefox. وشيفرتها ليست ضمن هذا المستودع.
 
 ![النافذة الصغيرة للإضافة](docs/extension-ar.png)
 
