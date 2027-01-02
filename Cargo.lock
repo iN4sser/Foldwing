@@ -1479,7 +1479,7 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
 name = "foldwing"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "foldwing-engine",
  "foldwing-shared",
@@ -1506,7 +1506,7 @@ dependencies = [
 
 [[package]]
 name = "foldwing-engine"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ammonia",
  "async-imap",
@@ -1541,14 +1541,14 @@ dependencies = [
 
 [[package]]
 name = "foldwing-shared"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "foldwing-ui"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "console_error_panic_hook",
  "foldwing-shared",
